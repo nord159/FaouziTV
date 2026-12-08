@@ -425,6 +425,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
         onDispose {
             val top = nav.top
             val keep = top is Screen.Main && top.tab == Screen.TAB_LIVE
+            if (keep && live.inTimeshift) live.goLive()
             if (keep) top.tabFocus[Screen.TAB_LIVE].apply { key = live.current?.let { "ch/${it.key}" }; restore = true }
             else live.stop()
         }
@@ -477,6 +478,18 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                         }
                         true
                     }
+                    // ⏯ : pause du direct (la suite est enregistrée), puis reprise en différé
+                    AKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, AKeyEvent.KEYCODE_MEDIA_PAUSE, AKeyEvent.KEYCODE_MEDIA_PLAY -> {
+                        val wantPause = code != AKeyEvent.KEYCODE_MEDIA_PLAY
+                        val wantPlay = code != AKeyEvent.KEYCODE_MEDIA_PAUSE
+                        if ((live.paused && wantPlay) || (!live.paused && wantPause)) live.togglePause()
+                        true
+                    }
+                    // ⏩ : revenir au direct après une pause
+                    AKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, AKeyEvent.KEYCODE_MEDIA_STOP -> {
+                        if (live.inTimeshift) { live.goLive(); nav.toast = "Retour au direct" }
+                        true
+                    }
                     // → : liste des chaînes par-dessus la vidéo
                     AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
                     AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK, KEY_TCL_MENU, AKeyEvent.KEYCODE_PROG_RED -> {
@@ -497,6 +510,19 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
         VideoSurface(live.player, Modifier.fillMaxSize())
         if (live.status.isNotEmpty()) {
             Text(live.status, color = C.text, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color(0xAA000000)).padding(10.dp))
+        }
+        // Pause du direct : « ⏸ Pause » ou « Différé −2:15 »
+        if (live.paused || live.inTimeshift) {
+            val sec = live.delayMs / 1000
+            val late = "%d:%02d".format(sec / 60, sec % 60)
+            Column(
+                Modifier.align(Alignment.TopCenter).padding(top = 28.dp)
+                    .background(Color(0xCC000000), RoundedCornerShape(10.dp)).padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(if (live.paused) "⏸  Pause  ·  −$late" else "Différé  −$late", color = C.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(if (live.paused) "⏯ pour reprendre" else "⏯ pause  ·  ⏩ retour au direct", color = C.text.copy(alpha = 0.7f), fontSize = 13.sp)
+            }
         }
         if (digits.isNotEmpty()) {
             Text(digits, color = C.text, fontSize = 44.sp, fontWeight = FontWeight.Bold,

@@ -26,6 +26,13 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
 - Onglets : Accueil, Séries, Films, Ma liste, Direct, Recherche, Réglages. **Pas d'onglet Enfants** (retiré à sa demande).
 - Titres asiatiques (japonais, coréens, chinois, animes) mis en avant **seulement** s'ils sont dans un Top France.
 
+## Choix de NORDINE (copie nord159/FaouziTV)
+
+- Onglet **YouTube** (avant Réglages) : ouvre l'app YouTube officielle de la TV (ou YouTube Kids), la boutique si absente.
+  YouTube ne se lit pas dans une autre app sur TV : on lance l'app officielle, Retour ramène dans FaouziTV.
+- **Pause du direct** (plein écran) : ⏯ = pause, la suite est enregistrée en TS dans `cacheDir/timeshift.ts`
+  (`player/Timeshift.kt`, max 2 Go), ⏯ = reprise en différé, ⏩ = retour au direct. Changer de chaîne = retour au direct.
+
 ## Architecture (`app/src/main/java/com/faouzi/tv/`)
 
 - `FaouziApp.kt` : `Application`. Crée `UserStore`, `Catalog`, `LivePlayback` (lecteur Direct partagé), le chargeur

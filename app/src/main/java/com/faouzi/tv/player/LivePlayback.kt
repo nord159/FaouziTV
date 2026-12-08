@@ -74,6 +74,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         override fun run() {
             val p = _player ?: return
             val now = android.os.SystemClock.elapsedRealtime()
+            if (paused) delayMs = delayBase + (now - pausedAt)
             val hasVideo = p.videoSize.width > 0
             // Image figée alors que le son continue, ou flux bloqué en chargement (image ET son arrêtés)
             val frozen = p.isPlaying && now - lastFrameAt > FREEZE_MS
@@ -106,6 +107,65 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         private set
     private val tried = HashSet<Int>()
 
+    // ---------- Pause du direct (différé) ----------
+    private var timeshift: TimeshiftRecorder? = null
+    /** Vrai pendant la pause (touche ⏯). */
+    var paused by mutableStateOf(false)
+        private set
+    /** Retard sur le direct en ms (0 = en direct). */
+    var delayMs by mutableStateOf(0L)
+        private set
+    private var pausedAt = 0L
+    private var delayBase = 0L
+    val inTimeshift: Boolean get() = timeshift != null
+
+    /** ⏯ : met le direct en pause (enregistrement), ou reprend là où on s'était arrêté. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun togglePause() {
+        val p = _player ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (paused) {
+            // Reprise : la surveillance d'image figée repart de maintenant
+            delayBase += now - pausedAt
+            delayMs = delayBase
+            paused = false
+            lastFrameAt = now
+            p.playWhenReady = true
+            return
+        }
+        val ch = streaming ?: current ?: return
+        val api = catalog.api ?: return
+        paused = true
+        pausedAt = now
+        p.playWhenReady = false
+        if (timeshift == null) {
+            // On coupe le flux direct et on enregistre la suite dans un fichier (format TS)
+            handler.removeCallbacksAndMessages(null)
+            val rec = TimeshiftRecorder(context, api.liveUrl(ch.id, "ts"))
+            timeshift = rec
+            delayBase = 0L
+            val source = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(GrowingFileDataSource.Factory(rec), Players.extractors())
+                .createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(rec.file)))
+            rec.start()
+            p.setMediaSource(source)
+            p.prepare()
+        }
+    }
+
+    /** Revenir au direct (⏩, changement de chaîne…). */
+    fun goLive() {
+        val ch = streaming ?: current
+        stopTimeshift()
+        if (ch != null) start(ch, keepFormatIndex = true)
+    }
+
+    private fun stopTimeshift() {
+        timeshift?.stop()
+        timeshift = null
+        paused = false
+        delayMs = 0L; delayBase = 0L
+    }
+
     /** Chaîne regardée juste avant (touche ← en plein écran). */
     var previous: LiveChannel? = null
         private set
@@ -132,10 +192,20 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                 retries = 0; status = ""
                 if (store.streamFormat == "auto") workingFormat = formats().getOrNull(formatIndex)
             }
-            if (state == Player.STATE_ENDED) scheduleRetry()
+            if (state == Player.STATE_ENDED) {
+                // Fin de l'enregistrement de la pause (place pleine, flux coupé) : retour au direct
+                if (timeshift != null) { goLive(); return }
+                scheduleRetry()
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (timeshift != null) {
+                // Problème pendant le différé : on revient simplement au direct
+                status = "Retour au direct"
+                handler.postDelayed({ if (status == "Retour au direct") status = "" }, 3000)
+                goLive(); return
+            }
             val (kind, http) = classifyError(error)
             lastError = com.faouzi.tv.util.ProviderErrors.message(kind, http)
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
@@ -173,7 +243,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     fun play(ch: LiveChannel) {
-        if (current?.id == ch.id && player.playbackState != Player.STATE_IDLE && player.playerError == null) {
+        val wasShifted = timeshift != null
+        if (wasShifted) stopTimeshift()
+        if (!wasShifted && current?.id == ch.id && player.playbackState != Player.STATE_IDLE && player.playerError == null) {
             player.playWhenReady = true; return
         }
         lastPlayed?.let { if (it.id != ch.id) previous = it }
@@ -190,6 +262,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {
+        if (timeshift != null) stopTimeshift()
         if (!keepFormatIndex) formatIndex = 0
         streaming = ch
         val api = catalog.api ?: return
@@ -209,6 +282,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     fun stop() {
+        stopTimeshift()
         handler.removeCallbacksAndMessages(null)
         _player?.stop()
         current = null; streaming = null
@@ -216,6 +290,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     fun release() {
+        stopTimeshift()
         handler.removeCallbacksAndMessages(null)
         wdHandler.removeCallbacksAndMessages(null)
         _player?.release()

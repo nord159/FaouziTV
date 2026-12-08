@@ -14,15 +14,18 @@ import com.faouzi.tv.data.XtreamApi
 
 object Players {
     @OptIn(UnstableApi::class)
+    fun extractors(): DefaultExtractorsFactory = DefaultExtractorsFactory()
+        .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+        .setConstantBitrateSeekingEnabled(true)
+
+    @OptIn(UnstableApi::class)
     fun create(context: Context, live: Boolean): ExoPlayer {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(XtreamApi.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
-        val extractors = DefaultExtractorsFactory()
-            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
-            .setConstantBitrateSeekingEnabled(true)
+        val extractors = extractors()
         val loadControl = if (live) {
             DefaultLoadControl.Builder().setBufferDurationsMs(10_000, 40_000, 1_500, 3_000).build()
         } else {
