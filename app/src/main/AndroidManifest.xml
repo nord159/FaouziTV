@@ -9,7 +9,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Onglet YouTube : voir si l'app YouTube est installée (Android 11+) -->
+    <!-- Onglet Applis : voir si l'app YouTube est installée (Android 11+) -->
     <queries>
         <package android:name="com.amazon.firetv.youtube" />
         <package android:name="com.google.android.youtube.tv" />
@@ -17,6 +17,9 @@
         <package android:name="com.amazon.firetv.youtube.kids" />
         <package android:name="com.google.android.youtube.tvkids" />
         <package android:name="com.google.android.apps.youtube.kids" />
+        <package android:name="com.netflix.ninja" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.disney.disneyplus" />
     </queries>
 
     <application

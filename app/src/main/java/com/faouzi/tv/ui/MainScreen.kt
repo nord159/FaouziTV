@@ -81,7 +81,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Direct", "Recherche", "YouTube", "Réglages")
+    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Direct", "Recherche", "Applis", "Réglages")
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
     val context = androidx.compose.ui.platform.LocalContext.current
