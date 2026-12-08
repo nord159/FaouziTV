@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-08 20:22:43.191 W/AudioTrack(11053): getTimestamp() location moved from kernel to server
+12-08 20:22:44.973 D/ProfileInstaller(11053): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-08 20:22:46.992 F/libc    (11053): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2bd3 in tid 11053 (com.faouzi.tv)
+12-08 20:22:51.201 W/art     (11248): Unexpected CPU variant for X86 using defaults: x86_64
