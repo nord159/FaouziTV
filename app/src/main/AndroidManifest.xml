@@ -20,6 +20,8 @@
         <package android:name="com.netflix.ninja" />
         <package android:name="com.netflix.mediaclient" />
         <package android:name="com.disney.disneyplus" />
+        <package android:name="deezer.android.tv" />
+        <package android:name="deezer.android.app" />
     </queries>
 
     <application

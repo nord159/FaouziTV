@@ -84,7 +84,7 @@ import kotlinx.coroutines.withContext
 fun MainScreen(s: Screen.Main, nav: Nav) {
     val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
-    val shortcuts = listOf(Apps.NETFLIX to Color(0xFFE50914), Apps.DISNEY to Color(0xFF113CCF), Apps.YOUTUBE to Color(0xFFFF0000))
+    val shortcuts = listOf(Apps.NETFLIX to Color(0xFFE50914), Apps.DISNEY to Color(0xFF113CCF), Apps.YOUTUBE to Color(0xFFFF0000), Apps.DEEZER to Color(0xFFA238FF))
     val shortcutFrs = remember { List(shortcuts.size) { FocusRequester() } }
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
