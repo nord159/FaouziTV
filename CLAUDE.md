@@ -32,6 +32,7 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
 - **Enfants** : dessins animés par studio (`assets/studios.txt`, `data/Studios.kt` : titre FR / VO + année), autres dessins animés, séries animées, en famille.
 - **Mangas** : catégories manga / anime du fournisseur (+ animation asiatique), séries, films, Studio Ghibli.
   YouTube ne se lit pas dans une autre app sur TV : on lance l'app officielle, Retour ramène dans FaouziTV.
+- **Aucun contenu adulte** : catégories `Tags.isAdult` et titres `Tags.isAdultTitle` retirés au chargement du catalogue (direct, films, séries, recherche).
 - **Pause du direct** (plein écran) : ⏯ = pause, la suite est enregistrée en TS dans `cacheDir/timeshift.ts`
   (`player/Timeshift.kt`, max 2 Go), ⏯ = reprise en différé, ⏩ = retour au direct. Changer de chaîne = retour au direct.
 

@@ -149,8 +149,8 @@ class CatalogTest {
         loadSample()
         store.hiddenCategories = store.hiddenCategories + "movie:11"
         assertTrue(catalog.search("diner").second.isEmpty())
-        // Catégorie adulte : plus masquée automatiquement
-        assertTrue(catalog.search("chaine x").first.isNotEmpty())
+        // Copie de NORDINE : catégorie adulte retirée de l'appli, introuvable même en recherche
+        assertTrue(catalog.search("chaine x").first.isEmpty())
     }
 
     @Test fun rechercheTropCourteOuBizarre() {

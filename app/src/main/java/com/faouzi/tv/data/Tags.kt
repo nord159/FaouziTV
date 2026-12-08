@@ -38,6 +38,9 @@ object Tags {
     fun isAdult(categoryName: String): Boolean =
         adultStrong.containsMatchIn(categoryName) || (adult.containsMatchIn(categoryName) && !cartoon.containsMatchIn(categoryName))
 
+    /** Titre ou nom de chaîne clairement pour adultes (XXX, porn, +18…). Copie de NORDINE : retiré de l'appli. */
+    fun isAdultTitle(name: String): Boolean = adultStrong.containsMatchIn(name)
+
     /** Toujours adulte, même dans une catégorie « animation ». */
     private val adultStrong = Regex("(\\bxxx\\b|\\bporn|\\+18\\b|\\b18\\+)", RegexOption.IGNORE_CASE)
     /** « Animation adulte », « Adult Swim » : South Park, Rick et Morty… ce n'est pas du contenu pour adultes. */

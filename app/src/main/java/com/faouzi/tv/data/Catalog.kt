@@ -153,8 +153,13 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     ?: a.parseLive(json).also { try { CatalogCache.writeLive(bin, it) } catch (_: Exception) { } }
             }
             // Les fournisseurs listent parfois deux fois le même id : on dédoublonne (sinon les listes plantent)
-            val newLiveCats = lc.await().distinctBy { it.id }
-            val newChannels = ch.await().distinctBy { it.id }.sortedWith(compareBy({ it.num == 0 }, { it.num }))
+            // Copie de NORDINE : aucun contenu adulte dans l'appli (catégories et chaînes retirées, pas seulement masquées)
+            val allLiveCats = lc.await().distinctBy { it.id }
+            val adultLive = allLiveCats.filter { Tags.isAdult(it.name) }.mapTo(HashSet()) { it.id }
+            val newLiveCats = allLiveCats.filter { it.id !in adultLive }
+            val newChannels = ch.await().distinctBy { it.id }
+                .filter { it.categoryId !in adultLive && !Tags.isAdultTitle(it.name) }
+                .sortedWith(compareBy({ it.num == 0 }, { it.num }))
             withContext(Dispatchers.Main) {
                 autoHideAdult(newLiveCats)
                 liveCategories = newLiveCats
@@ -183,8 +188,12 @@ class Catalog(private val context: Context, private val store: UserStore) {
         coroutineScope {
             val mc = async { a.parseCategories(File(dir, "get_vod_categories.json"), ContentType.MOVIE) }
             val sc = async { a.parseCategories(File(dir, "get_series_categories.json"), ContentType.SERIES) }
-            val newMovieCats = mc.await().distinctBy { it.id }
-            val newSeriesCats = sc.await().distinctBy { it.id }
+            // Copie de NORDINE : catégories adultes retirées (leurs films / séries ne sont jamais chargés)
+            val allMovieCats = mc.await().distinctBy { it.id }
+            val allSeriesCats = sc.await().distinctBy { it.id }
+            val adultVod = (allMovieCats + allSeriesCats).filter { Tags.isAdult(it.name) }.mapTo(HashSet()) { it.key }
+            val newMovieCats = allMovieCats.filter { it.key !in adultVod }
+            val newSeriesCats = allSeriesCats.filter { it.key !in adultVod }
             val cats = (newMovieCats + newSeriesCats).associateBy { it.key }
             // Pré-calculs (titre propre, année, genres, alphabet, langue) une fois pour toutes
             val genreSets = HashMap<String, Set<String>>()
@@ -206,6 +215,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             fun enrich(it: VodItem): VodItem? {
                 val catKey = "${it.type.key}:${it.categoryId}"
                 if (catKey in hiddenAll) return null
+                if (catKey in adultVod || Tags.isAdultTitle(it.name)) return null
                 val c = cats[catKey]
                 val title = Tags.cleanTitle(it.name)
                 val gText = (c?.cleanName ?: "") + " " + it.genre
@@ -223,7 +233,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             // Les calculs ci-dessus dépendent des catégories et des catégories masquées : s'ils changent,
             // le catalogue préparé n'est plus bon.
             fun sig(type: ContentType, typeCats: List<Category>) = buildString {
-                append(type.key); append("|v2|") // v2 : langue lue aussi dans le nom du titre
+                append(type.key); append("|v2|noadult|") // v2 : langue lue aussi dans le nom du titre
                 hiddenAll.filter { it.startsWith(type.key + ":") }.sorted().forEach { append(it); append(',') }
                 append('|')
                 typeCats.forEach { append(it.id); append('='); append(it.name); append(';') }
