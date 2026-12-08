@@ -1,0 +1,51 @@
+# Joueurs algériens suivis par l'onglet Fennecs (un par ligne : Nom / autre écriture / autre écriture).
+# En plus de cette liste, tout joueur que la source marque « Algérie » est suivi automatiquement.
+Riyad Mahrez
+Mohamed Amoura
+Amine Gouiri
+Baghdad Bounedjah
+Saïd Benrahma / Said Benrahma
+Anis Hadj Moussa / Anis Hadj-Moussa
+Youcef Belaïli / Youcef Belaili
+Badredine Bouanani
+Ibrahim Maza
+Farès Chaïbi / Fares Chaibi
+Houssem Aouar
+Ismaël Bennacer / Ismael Bennacer
+Nabil Bentaleb
+Hicham Boudaoui
+Ramiz Zerrouki
+Himad Abdelli
+Ilan Kebbal
+Yacine Titraoui
+Adem Zorgane
+Fares Ghedjemis
+Rayan Aït-Nouri / Rayan Ait-Nouri / Rayan Ait Nouri
+Ramy Bensebaini
+Aïssa Mandi / Aissa Mandi
+Mohamed Amine Tougai / Mohamed Tougai
+Jaouen Hadjam
+Youcef Atal
+Rafik Belghali
+Samir Chergui
+Kevin Guitoun
+Zinedine Belaïd / Zineddine Belaid / Zinedine Belaid
+Ahmed Touba
+Mehdi Dorval
+Achref Abada
+Luca Zidane
+Anthony Mandrea
+Alexis Guendouz
+Oussama Benbot
+Melvin Mastil
+Adam Ounas
+Nadhir Benbouali
+Monsef Bakrar
+Adil Boulbina
+Amine Chiakha
+Islam Slimani
+Akram Bouras
+Haris Belkebla
+Yassine Benzia
+Sofiane Feghouli
+Hocine Benayada

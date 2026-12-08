@@ -56,6 +56,8 @@ sealed class Screen {
         const val TAB_LIVE = 6
         const val TAB_SEARCH = 7
         const val TAB_SETTINGS = 8
+        /** Ajouté après coup : affiché juste après Mangas dans la barre. */
+        const val TAB_FENNECS = 9
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.scale
@@ -101,11 +102,11 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages")
+    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
     val tabIcons = listOf(
         Icons.Outlined.Home, Icons.Outlined.Tv, Icons.Outlined.Movie, Icons.Outlined.SentimentSatisfied, Icons.Outlined.AutoAwesome,
-        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings,
+        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer,
     )
     val shortcuts = listOf(
         Shortcut(Apps.NETFLIX, "N", Color(0xFFE50914)), Shortcut(Apps.DISNEY, "D+", Color(0xFF113CCF)),
@@ -131,7 +132,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         // Barre du haut « grandes icônes » : logo, onglets, vrais logos des applis, Recherche et Réglages,
         // répartis sur toute la largeur (défilement seulement si l'écran est trop étroit)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp)) {
-            val fits = maxWidth - 100.dp >= 60.dp * (tabs.size + shortcuts.size)
+            val fits = maxWidth - 100.dp >= 56.dp * (tabs.size + shortcuts.size)
             Row(
                 Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,14 +156,17 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                             if (s.tab != i) s.tab = i
                         }
                     })
-                    for (i in 0..Screen.TAB_LIVE) tab(i)
+                    // Fennecs juste après Mangas
+                    for (i in listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_KIDS, Screen.TAB_MANGA,
+                        Screen.TAB_FENNECS, Screen.TAB_MYLIST, Screen.TAB_LIVE)) tab(i)
                     BarSeparator()
                     // Netflix, Disney+, YouTube (SmartTube) et Deezer : OK = ouvrir l'appli, sans changer d'onglet
                     shortcuts.forEachIndexed { j, sc ->
                         AppItem(sc, cell.focusRequester(shortcutFrs[j])) { Apps.open(context, sc.app, nav) }
                     }
                     BarSeparator()
-                    for (i in Screen.TAB_LIVE + 1 until tabs.size) tab(i)
+                    tab(Screen.TAB_SEARCH)
+                    tab(Screen.TAB_SETTINGS)
                 }
             }
         }
@@ -179,6 +183,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_SEARCH -> SearchTab(nav, mem)
                         Screen.TAB_KIDS -> NetflixHome(HomeScope.KIDS, nav, mem)
                         Screen.TAB_MANGA -> NetflixHome(HomeScope.MANGA, nav, mem)
+                        Screen.TAB_FENNECS -> FennecsTab(nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
                 }

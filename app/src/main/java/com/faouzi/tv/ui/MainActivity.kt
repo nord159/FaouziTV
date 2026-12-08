@@ -195,6 +195,7 @@ fun AppRoot(nav: Nav) {
         // Jamais par-dessus la TV ou un film : la fenêtre attend le retour sur l'écran principal
         if (top is Screen.Main) nav.update?.let { UpdateDialog(it, nav) }
         CrashReport()
+        FennecsAlertOverlay()
         nav.toast?.let { msg ->
             LaunchedEffect(msg) { delay(3500); nav.toast = null }
             Box(
@@ -203,6 +204,8 @@ fun AppRoot(nav: Nav) {
             ) { Text(msg, color = C.text, fontSize = 15.sp) }
         }
     }
+    // Fennecs : buts / passes des joueurs algériens pendant que l'appli est ouverte
+    LaunchedEffect(Unit) { com.faouzi.tv.data.Fennecs.run() }
     LaunchedEffect(Unit) {
         delay(6000)
         Updater.check()?.let { nav.update = it }
