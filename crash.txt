@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-08 23:58:50.129 I/art     (10542): Background sticky concurrent mark sweep GC freed 474(21KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 19MB/19MB, paused 5.729ms total 20.024ms
+12-08 23:58:50.813 I/art     (10542): Background sticky concurrent mark sweep GC freed 8668(423KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 23MB/23MB, paused 5.140ms total 39.593ms
+--------- beginning of crash
+12-08 23:58:52.272 F/libc    (10542): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x29cd in tid 10542 (com.faouzi.tv)
+12-08 23:58:56.430 W/art     (10747): Unexpected CPU variant for X86 using defaults: x86_64
