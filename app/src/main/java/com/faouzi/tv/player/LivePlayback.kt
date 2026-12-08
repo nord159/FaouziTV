@@ -81,7 +81,11 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             val stalled = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && now - lastFrameAt > STALL_MS
             if (hasVideo && lastFrameAt > 0 && (frozen || stalled)) {
                 val ch = streaming ?: current
-                if (ch != null) {
+                // Copie de NORDINE : image figée / bloquée = on passe tout de suite sur une autre version de la chaîne
+                // (TF1 → TF1 HD → TF1 FHD…) si elle en a une, au lieu de relancer la même
+                if (ch != null && timeshift == null && failover(if (frozen) "Image figée" else "Flux bloqué")) {
+                    lastFrameAt = now; freezes++
+                } else if (ch != null) {
                     // Pas plus de 3 relances en 2 minutes (sinon le flux lui-même est en cause)
                     if (now - lastFreezeAt > 120_000) freezeRestarts = 0
                     if (freezeRestarts < 3) {
@@ -94,8 +98,59 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                     }
                 }
             }
+            rememberIfStable(p, now)
             wdHandler.postDelayed(this, 1000)
         }
+    }
+
+    // ---------- Copie de NORDINE : bascule automatique entre les versions d'une chaîne ----------
+    /** Moments où l'image s'est remise à charger (saccades) pendant la lecture. */
+    private val rebuffers = ArrayDeque<Long>()
+    private var wasReady = false
+    private var readyAt = 0L
+    private var remembered = false
+
+    /**
+     * Passe sur une autre version de la même chaîne (pas encore essayée). Retourne false s'il n'y en a pas.
+     * Le message dit ce qui se passe (« TF1 saccade : passage sur TF1 HD »).
+     */
+    private val failovers = ArrayDeque<Long>()
+
+    private fun failover(reason: String): Boolean {
+        val cur = current ?: return false
+        // Pas plus de 6 bascules en 2 minutes (sinon c'est la connexion internet, pas la chaîne)
+        val now = android.os.SystemClock.elapsedRealtime()
+        while (failovers.isNotEmpty() && now - failovers.first() > 120_000) failovers.removeFirst()
+        if (failovers.size >= 6) return false
+        failovers.addLast(now)
+        val variants = catalog.variantsOf(cur)
+        if (variants.size < 2) return false
+        val from = streaming ?: cur
+        tried += from.id
+        val next = variants.firstOrNull { it.id !in tried }
+            ?: run {
+                // Toutes essayées : on recommence le tour (le problème était peut-être passager)
+                tried.clear(); tried += from.id
+                variants.firstOrNull { it.id != from.id }
+            } ?: return false
+        tried += next.id
+        retries = 0; formatIndex = 0
+        rebuffers.clear()
+        val msg = "$reason : passage sur ${next.name}"
+        status = msg
+        handler.postDelayed({ if (status == msg) status = "" }, 4000)
+        start(next, keepFormatIndex = false)
+        return true
+    }
+
+    /** Une version qui tourne bien depuis 90 s devient celle lancée la prochaine fois pour cette chaîne. */
+    private fun rememberIfStable(p: ExoPlayer, now: Long) {
+        if (remembered || !p.isPlaying || readyAt == 0L || now - readyAt < 90_000 || timeshift != null) return
+        val cur = current ?: return
+        val s = streaming ?: return
+        remembered = true
+        if (s.id == cur.id) return
+        catalog.variantKey(cur)?.let { key -> if (store.liveVariant(key) != s.id) store.setLiveVariant(key, s.id) }
     }
 
     var current by mutableStateOf<LiveChannel?>(null)
@@ -188,6 +243,15 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (state == Player.STATE_BUFFERING && wasReady && player.playWhenReady && timeshift == null) {
+                // Saccades : 3 rechargements en 1 minute = cette version passe mal, on en essaie une autre
+                rebuffers.addLast(now)
+                while (rebuffers.isNotEmpty() && now - rebuffers.first() > 60_000) rebuffers.removeFirst()
+                if (rebuffers.size >= 3) { wasReady = false; if (failover("Ça saccade")) return }
+            }
+            wasReady = state == Player.STATE_READY
+            if (state == Player.STATE_READY && readyAt == 0L) readyAt = now
             if (state == Player.STATE_READY) {
                 retries = 0; status = ""
                 if (store.streamFormat == "auto") workingFormat = formats().getOrNull(formatIndex)
@@ -264,6 +328,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {
         if (timeshift != null) stopTimeshift()
         if (!keepFormatIndex) formatIndex = 0
+        if (streaming?.id != ch.id) { readyAt = 0L; remembered = false; rebuffers.clear() }
+        wasReady = false
         streaming = ch
         val api = catalog.api ?: return
         val ext = formats().getOrElse(formatIndex) { "ts" }
