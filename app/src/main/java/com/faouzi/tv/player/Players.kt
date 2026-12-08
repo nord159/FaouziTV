@@ -27,7 +27,9 @@ object Players {
             .setReadTimeoutMs(20_000)
         val extractors = extractors()
         val loadControl = if (live) {
-            DefaultLoadControl.Builder().setBufferDurationsMs(10_000, 40_000, 1_500, 3_000).build()
+            // Copie de NORDINE : plus de réserve avant de lancer / relancer l'image (moins de saccades et de coupures,
+            // le changement de chaîne prend ~1 s de plus)
+            DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 50_000, 3_000, 6_000).build()
         } else {
             DefaultLoadControl.Builder().setBufferDurationsMs(20_000, 60_000, 2_500, 5_000).build()
         }
