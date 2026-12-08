@@ -8,7 +8,8 @@ import android.net.Uri
 object Apps {
     class App(val name: String, val packages: List<String>, val fireStore: String, val playStore: String, val webFallback: String? = null)
 
-    val YOUTUBE = App("YouTube", listOf("com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube"),
+    // SmartTube d'abord (déjà installé chez NORDINE : YouTube sans pub, avec son compte), sinon l'appli officielle
+    val YOUTUBE = App("YouTube", listOf("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv", "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube"),
         "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "https://www.youtube.com")
     val YOUTUBE_KIDS = App("YouTube Kids", listOf("com.amazon.firetv.youtube.kids", "com.google.android.youtube.tvkids", "com.google.android.apps.youtube.kids"),
         "com.amazon.firetv.youtube.kids", "com.google.android.youtube.tvkids")
