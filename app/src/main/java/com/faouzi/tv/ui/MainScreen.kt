@@ -3,6 +3,24 @@
 package com.faouzi.tv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -18,6 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -84,7 +103,14 @@ import kotlinx.coroutines.withContext
 fun MainScreen(s: Screen.Main, nav: Nav) {
     val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
-    val shortcuts = listOf(Apps.NETFLIX to Color(0xFFE50914), Apps.DISNEY to Color(0xFF113CCF), Apps.YOUTUBE to Color(0xFFFF0000), Apps.DEEZER to Color(0xFFA238FF))
+    val tabIcons = listOf(
+        Icons.Outlined.Home, Icons.Outlined.Tv, Icons.Outlined.Movie, Icons.Outlined.SentimentSatisfied, Icons.Outlined.AutoAwesome,
+        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings,
+    )
+    val shortcuts = listOf(
+        Shortcut(Apps.NETFLIX, "N", Color(0xFFE50914)), Shortcut(Apps.DISNEY, "D+", Color(0xFF113CCF)),
+        Shortcut(Apps.YOUTUBE, "▶", Color(0xFFFF0033)), Shortcut(Apps.DEEZER, "♪", Color(0xFFA238FF)),
+    )
     val shortcutFrs = remember { List(shortcuts.size) { FocusRequester() } }
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
@@ -102,36 +128,41 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 10.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Logo(20)
-            Spacer(Modifier.width(20.dp))
+        // Barre du haut « grandes icônes » : logo, onglets, vrais logos des applis, Recherche et Réglages,
+        // répartis sur toute la largeur (défilement seulement si l'écran est trop étroit)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp)) {
+            val fits = maxWidth - 100.dp >= 60.dp * (tabs.size + shortcuts.size)
             Row(
-                // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
-                // sur un onglet (ce qui changeait d'onglet sans le vouloir)
-                Modifier.focusProperties {
-                    enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
-                }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus }
-                    // Plus d'onglets que de place sur certaines TV : la barre défile avec le focus
-                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                tabs.forEachIndexed { i, label ->
-                    TabItem(label, s.tab == i, Modifier.focusRequester(tabFrs[i]).onFocusChanged {
+                Logo(17)
+                Spacer(Modifier.width(10.dp))
+                Row(
+                    // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
+                    // sur un onglet (ce qui changeait d'onglet sans le vouloir)
+                    Modifier.then(if (fits) Modifier.weight(1f) else Modifier).focusProperties {
+                        enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
+                    }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (fits) Arrangement.SpaceEvenly else Arrangement.spacedBy(4.dp),
+                ) {
+                    val cell = Modifier.widthIn(min = 58.dp)
+                    @Composable fun tab(i: Int) = TabItem(tabs[i], tabIcons[i], s.tab == i, cell.focusRequester(tabFrs[i]).onFocusChanged {
                         if (it.isFocused) {
                             // Le focus reste sur les onglets : le contenu ne le « vole » pas
                             if (s.tabFocus[i].key == null) s.tabFocus[i].key = "__tabbar"
                             if (s.tab != i) s.tab = i
                         }
                     })
-                    // Netflix, Disney+ et YouTube juste après Direct
-                    if (i == Screen.TAB_LIVE) shortcuts.forEachIndexed { j, (app, color) ->
-                        TabItem(app.name, false, Modifier.focusRequester(shortcutFrs[j]), brand = color) {
-                            Apps.open(context, app, nav)
-                        }
+                    for (i in 0..Screen.TAB_LIVE) tab(i)
+                    BarSeparator()
+                    // Netflix, Disney+, YouTube (SmartTube) et Deezer : OK = ouvrir l'appli, sans changer d'onglet
+                    shortcuts.forEachIndexed { j, sc ->
+                        AppItem(sc, cell.focusRequester(shortcutFrs[j])) { Apps.open(context, sc.app, nav) }
                     }
+                    BarSeparator()
+                    for (i in Screen.TAB_LIVE + 1 until tabs.size) tab(i)
                 }
             }
         }
@@ -185,23 +216,64 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
     LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
 }
 
+private class Shortcut(val app: Apps.App, val initial: String, val color: Color)
+
 @Composable
-private fun TabItem(label: String, selected: Boolean, modifier: Modifier, brand: Color? = null, onClick: () -> Unit = {}) {
+private fun BarSeparator() {
+    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(48.dp).background(Color(0xFF3A3A46)))
+}
+
+/** Case de la barre du haut : visuel au-dessus, nom dessous ; focus = fond sombre, cadre orange, un peu plus grande. */
+@Composable
+private fun BarItem(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit, visual: @Composable (Boolean) -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused) 1.1f else 1f, label = "scale")
+    val shape = RoundedCornerShape(12.dp)
     Column(
-        modifier.clip(RoundedCornerShape(18.dp))
-            .background(if (focused) C.focus else brand ?: Color.Transparent)
+        modifier.zIndex(if (focused) 1f else 0f)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(if (focused) Color(0xFF1F1F29) else Color.Transparent)
+            .border(2.dp, if (focused) C.accent else Color.Transparent, shape)
             .clickable(interactionSource = src, indication = null, onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 2.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) { visual(focused) }
+        Spacer(Modifier.height(3.dp))
         Text(
-            label, fontSize = 14.sp,
-            color = if (focused) Color.Black else if (selected || brand != null) C.text else C.dim,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            label, fontSize = 13.sp, maxLines = 1, softWrap = false,
+            color = if (focused || selected) C.text else C.dim,
+            fontWeight = if (focused || selected) FontWeight.Bold else FontWeight.Medium,
         )
-        Box(Modifier.width(18.dp).height(2.dp).background(if (selected && !focused) C.accent else Color.Transparent))
+        Box(Modifier.padding(top = 2.dp).width(18.dp).height(2.dp).background(if (selected && !focused) C.accent else Color.Transparent))
+    }
+}
+
+@Composable
+private fun TabItem(label: String, icon: ImageVector, selected: Boolean, modifier: Modifier) {
+    BarItem(label, selected, modifier, onClick = {}) { focused ->
+        Icon(icon, null, Modifier.size(29.dp), tint = if (focused) C.accent else if (selected) C.text else C.dim)
+    }
+}
+
+/** Raccourci vers une appli : son vrai logo (lu sur la TV), sinon une vignette de couleur avec son initiale. */
+@Composable
+private fun AppItem(sc: Shortcut, modifier: Modifier, onClick: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val logo by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, sc.app) {
+        value = withContext(Dispatchers.IO) { Apps.logo(context, sc.app)?.asImageBitmap() }
+    }
+    BarItem(sc.app.name, false, modifier, onClick) {
+        Box(
+            Modifier.width(50.dp).height(30.dp).clip(RoundedCornerShape(7.dp)).background(if (logo != null) Color.Black else sc.color),
+            contentAlignment = Alignment.Center,
+        ) {
+            val l = logo
+            if (l != null) Image(l, sc.app.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else Text(sc.initial, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        }
     }
 }
 

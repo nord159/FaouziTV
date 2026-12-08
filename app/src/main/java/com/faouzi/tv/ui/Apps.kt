@@ -17,6 +17,31 @@ object Apps {
     val DEEZER = App("Deezer", listOf("deezer.android.tv", "deezer.android.app"), "deezer.android.tv", "deezer.android.tv")
     val DISNEY = App("Disney+", listOf("com.disney.disneyplus"), "com.disney.disneyplus", "com.disney.disneyplus")
 
+    /** Paquet de l'appli installé sur la TV (le premier de la liste qui se lance), ou null. */
+    fun installed(context: Context, app: App): String? {
+        val pm = context.packageManager
+        return app.packages.firstOrNull { pkg ->
+            try { (pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)) != null } catch (_: Exception) { false }
+        }
+    }
+
+    /** Vrai logo de l'appli installée (bannière TV si elle existe, sinon son icône), ou null si elle n'est pas installée. */
+    fun logo(context: Context, app: App): android.graphics.Bitmap? {
+        val pkg = installed(context, app) ?: return null
+        val pm = context.packageManager
+        return try {
+            val banner = try { pm.getApplicationBanner(pkg) } catch (_: Exception) { null }
+            val d = banner ?: pm.getApplicationIcon(pkg)
+            val w = if (banner != null) 320 else 144
+            val h = if (banner != null) 180 else 144
+            val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, w, h)
+            d.draw(canvas)
+            bmp
+        } catch (_: Throwable) { null }
+    }
+
     fun open(context: Context, app: App, nav: Nav) {
         val pm = context.packageManager
         for (pkg in app.packages) {
