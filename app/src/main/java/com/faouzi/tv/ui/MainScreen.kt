@@ -81,7 +81,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Direct", "Recherche", "Réglages")
+    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Direct", "Recherche", "YouTube", "Réglages")
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -134,6 +134,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_MYLIST -> BrowseGrid(Browse("Ma liste", HomeScope.ALL, special = "mylist"), nav, mem, showTitle = false)
                         Screen.TAB_LIVE -> LiveTab(nav, mem)
                         Screen.TAB_SEARCH -> SearchTab(nav, mem)
+                        Screen.TAB_YOUTUBE -> YouTubeTab(nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
                 }

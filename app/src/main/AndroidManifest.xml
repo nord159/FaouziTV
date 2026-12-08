@@ -9,6 +9,16 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- Onglet YouTube : voir si l'app YouTube est installée (Android 11+) -->
+    <queries>
+        <package android:name="com.amazon.firetv.youtube" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.amazon.firetv.youtube.kids" />
+        <package android:name="com.google.android.youtube.tvkids" />
+        <package android:name="com.google.android.apps.youtube.kids" />
+    </queries>
+
     <application
         android:name=".FaouziApp"
         android:allowBackup="false"

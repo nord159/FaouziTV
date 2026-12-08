@@ -53,7 +53,8 @@ sealed class Screen {
         // L'onglet Enfants a été retiré : les dessins animés et films en famille restent dans Accueil, Films et Séries
         const val TAB_LIVE = 4
         const val TAB_SEARCH = 5
-        const val TAB_SETTINGS = 6
+        const val TAB_YOUTUBE = 6
+        const val TAB_SETTINGS = 7
     }
 }
 
