@@ -53,21 +53,30 @@ object ChannelSort {
     private val prefixSpace = Regex("""^\s*fr\s+""", RegexOption.IGNORE_CASE)
     private val brackets = Regex("""[\[(][^\])]*[\])]""")
     private val tags = Regex(
-        """\b(hd|fhd|uhd|sd|4k|8k|hevc|h265|h264|hdr|raw|backup|vip|ultra|1080p?|720p?|50fps|60fps|fps|direct|live|tnt|multi|low)\b""",
+        """\b(hd|fhd|uhd|sd|4k|8k|hevc|h265|h264|hdr|raw|backup|vip|ultra|1080p?|720p?|50fps|60fps|fps|direct|live|tnt|multi|low|secours|alt|server|srv|bkp|source|orig|original)\b""",
         RegexOption.IGNORE_CASE,
     )
 
     /** « |FR| TF1 FHD (backup) » → « tf1 ». */
-    fun baseName(name: String): String {
-        var s = name.replace('ᴴ', 'h').replace('ᴰ', 'd')
+    fun baseName(name: String): String = SearchMatch.compact(baseWords(name))
+
+    /** Comme [baseName] mais mots séparés (« tf1 2 »). NFKC : « ² » → « 2 », « ᴴᴰ » → « HD », « ⁴ᴷ » → « 4K ». */
+    private fun baseWords(name: String): String {
+        var s = java.text.Normalizer.normalize(name.replace('ᴴ', 'h').replace('ᴰ', 'd'), java.text.Normalizer.Form.NFKC)
         s = prefix.replace(s, "")
         s = prefixSpace.replace(s, "")
         s = brackets.replace(s, " ")
         s = tags.replace(s, " ")
         // « Canal+ » / « Canal Plus » → « canalplus »
         s = s.replace("+", " plus ")
-        return SearchMatch.compact(SearchMatch.simplify(s))
+        return SearchMatch.simplify(s).trim()
     }
+
+    /**
+     * Clé qui regroupe toutes les versions d'une même chaîne : les chaînes TNT par leur numéro (TF1, « TF1 FHD ² »,
+     * « FR: TF1 (backup) 3 »… = une seule TF1), les autres par leur nom simplifié.
+     */
+    fun groupKey(name: String): String = tntNumber(name)?.let { "tnt:$it" } ?: baseName(name)
 
     private fun tag(name: String, vararg t: String) =
         Regex("""(?<![a-z0-9])(${t.joinToString("|")})(?![a-z0-9])""", RegexOption.IGNORE_CASE).containsMatchIn(name.replace('ᴴ', 'h').replace('ᴰ', 'd'))
@@ -91,7 +100,14 @@ object ChannelSort {
     }
 
     /** Numéro TNT de la chaîne, ou null si ce n'est pas une chaîne TNT nationale. */
-    fun tntNumber(name: String): Int? = tnt[baseName(name)]
+    fun tntNumber(name: String): Int? {
+        val w = baseWords(name)
+        tnt[SearchMatch.compact(w)]?.let { return it }
+        // « tf1 2 », « m6 3 » : numéro de serveur en plus à la fin (mais « france 2 » reste France 2)
+        val m = trailingNum.find(w) ?: return null
+        return tnt[SearchMatch.compact(w.substring(0, m.range.first))]
+    }
+    private val trailingNum = Regex("""\s\d{1,2}$""")
 
     private fun has(s: String, vararg keys: String) = keys.any { s.contains(it) }
 

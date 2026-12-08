@@ -384,7 +384,8 @@ class Catalog(private val context: Context, private val store: UserStore) {
             for (ch in channels) if (ch.categoryId in frIds) m[ch.id] = ChannelSort.theme(ch.name, catName[ch.categoryId] ?: "")
         }
         val groups = channels.filter { it.categoryId in frIds }
-            .groupBy { ChannelSort.baseName(it.name) }
+            // Copie de NORDINE : une seule ligne par chaîne, toutes ses versions derrière (même « TF1 ² », « TF1 3 »…)
+            .groupBy { ChannelSort.groupKey(it.name) }
             .filter { (k, v) -> k.isNotEmpty() && v.size > 1 }
             .mapValues { (_, v) -> v.sortedByDescending { ChannelSort.qualityRank(it.name) } }
         variantGroups = groups

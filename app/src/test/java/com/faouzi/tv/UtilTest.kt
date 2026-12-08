@@ -187,6 +187,16 @@ class AdultTest {
 }
 
 class ChannelSortTest {
+    @Test fun uneSeuleTf1() {
+        // Copie de NORDINE : toutes les TF1 du fournisseur regroupées sous une seule ligne
+        for (n in listOf("TF1", "|FR| TF1 FHD", "FR: TF1 ᴴᴰ", "TF1 FHD ²", "FR - TF1 (backup) 3", "TF1 HEVC", "FR| TF1 4K"))
+            assertEquals(n, "tnt:1", ChannelSort.groupKey(n))
+        assertEquals("tnt:2", ChannelSort.groupKey("France 2"))
+        assertEquals("tnt:2", ChannelSort.groupKey("FR: France 2 FHD 2"))
+        assertEquals("tnt:3", ChannelSort.groupKey("France 3"))
+        assertEquals("tnt:6", ChannelSort.groupKey("M6 HD"))
+    }
+
     @Test fun numerosTnt() {
         assertEquals(1, ChannelSort.tntNumber("|FR| TF1 FHD"))
         assertEquals(2, ChannelSort.tntNumber("FR: France 2 HD"))

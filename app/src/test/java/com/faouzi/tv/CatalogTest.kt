@@ -104,7 +104,7 @@ class CatalogTest {
         // TF1 n'apparaît qu'une fois (meilleure version : Full HD), puis l'ordre de la télécommande
         assertEquals(listOf(1, 2, 6, 9, 13), fr.take(5).map { catalog.tntOf(it) })
         assertEquals("TF1 FHD", fr.first().name)
-        assertEquals(1, fr.count { catalog.variantKey(it) == "tf1" })
+        assertEquals(1, fr.count { catalog.variantKey(it) == "tnt:1" })
         // Chaînes anglaises hors de la liste française (le contenu adulte n'est plus masqué d'office)
         assertFalse(fr.any { it.id == 5 })
         assertEquals(listOf(2, 1, 8), catalog.variantsOf(fr.first()).map { it.id })
@@ -119,7 +119,7 @@ class CatalogTest {
 
     @Test fun versionChoisieRetenue() {
         loadSample()
-        store.setLiveVariant("tf1", 8)
+        store.setLiveVariant("tnt:1", 8)
         assertEquals(8, catalog.frenchChannelsSorted().first().id)
     }
 
@@ -127,7 +127,7 @@ class CatalogTest {
         loadSample()
         val tf1 = catalog.search("tf1").first
         assertEquals(1, tf1.size) // une seule ligne pour les 3 versions
-        assertEquals("tf1", catalog.variantKey(tf1[0]))
+        assertEquals("tnt:1", catalog.variantKey(tf1[0]))
         assertEquals(listOf(4), catalog.search("bfm").first.map { it.id })
         assertEquals(listOf(5), catalog.search("sky sports").first.map { it.id })
         assertTrue(catalog.search("xxxxx").first.isEmpty())
