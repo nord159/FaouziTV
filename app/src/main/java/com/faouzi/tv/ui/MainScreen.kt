@@ -43,6 +43,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
@@ -81,7 +82,10 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Ma liste", "Direct", "Recherche", "Applis", "Réglages")
+    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages")
+    // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
+    val shortcuts = listOf(Apps.NETFLIX to Color(0xFFE50914), Apps.DISNEY to Color(0xFF113CCF), Apps.YOUTUBE to Color(0xFFFF0000))
+    val shortcutFrs = remember { List(shortcuts.size) { FocusRequester() } }
     val tabFrs = remember { List(tabs.size) { FocusRequester() } }
     val holder = rememberSaveableStateHolder()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -109,7 +113,9 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                 // sur un onglet (ce qui changeait d'onglet sans le vouloir)
                 Modifier.focusProperties {
                     enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
-                }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus },
+                }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus }
+                    // Plus d'onglets que de place sur certaines TV : la barre défile avec le focus
+                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 tabs.forEachIndexed { i, label ->
@@ -120,6 +126,12 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                             if (s.tab != i) s.tab = i
                         }
                     })
+                    // Netflix, Disney+ et YouTube juste après Direct
+                    if (i == Screen.TAB_LIVE) shortcuts.forEachIndexed { j, (app, color) ->
+                        TabItem(app.name, false, Modifier.focusRequester(shortcutFrs[j]), brand = color) {
+                            Apps.open(context, app, nav)
+                        }
+                    }
                 }
             }
         }
@@ -134,7 +146,8 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_MYLIST -> BrowseGrid(Browse("Ma liste", HomeScope.ALL, special = "mylist"), nav, mem, showTitle = false)
                         Screen.TAB_LIVE -> LiveTab(nav, mem)
                         Screen.TAB_SEARCH -> SearchTab(nav, mem)
-                        Screen.TAB_YOUTUBE -> YouTubeTab(nav, mem)
+                        Screen.TAB_KIDS -> NetflixHome(HomeScope.KIDS, nav, mem)
+                        Screen.TAB_MANGA -> NetflixHome(HomeScope.MANGA, nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
                 }
@@ -173,19 +186,19 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun TabItem(label: String, selected: Boolean, modifier: Modifier) {
+private fun TabItem(label: String, selected: Boolean, modifier: Modifier, brand: Color? = null, onClick: () -> Unit = {}) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     Column(
         modifier.clip(RoundedCornerShape(18.dp))
-            .background(if (focused) C.focus else Color.Transparent)
-            .clickable(interactionSource = src, indication = null) { }
-            .padding(horizontal = 11.dp, vertical = 5.dp),
+            .background(if (focused) C.focus else brand ?: Color.Transparent)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             label, fontSize = 14.sp,
-            color = if (focused) Color.Black else if (selected) C.text else C.dim,
+            color = if (focused) Color.Black else if (selected || brand != null) C.text else C.dim,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
         Box(Modifier.width(18.dp).height(2.dp).background(if (selected && !focused) C.accent else Color.Transparent))

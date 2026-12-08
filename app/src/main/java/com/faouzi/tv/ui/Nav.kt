@@ -27,7 +27,7 @@ sealed class Screen {
     class Onboarding : Screen()
     class Main(initialTab: Int) : Screen() {
         var tab by mutableStateOf(initialTab)
-        val tabFocus = Array(8) { FocusMemory() }
+        val tabFocus = Array(10) { FocusMemory() }
     }
     class CategoryGrid(val type: ContentType, val categoryId: String) : Screen()
     class BrowseGrid(val browse: com.faouzi.tv.data.Browse) : Screen()
@@ -49,12 +49,13 @@ sealed class Screen {
         const val TAB_HOME = 0
         const val TAB_SERIES = 1
         const val TAB_MOVIES = 2
-        const val TAB_MYLIST = 3
-        // L'onglet Enfants a été retiré : les dessins animés et films en famille restent dans Accueil, Films et Séries
-        const val TAB_LIVE = 4
-        const val TAB_SEARCH = 5
-        const val TAB_YOUTUBE = 6
-        const val TAB_SETTINGS = 7
+        // Copie de NORDINE : onglets Enfants (dessins animés par studio) et Mangas
+        const val TAB_KIDS = 3
+        const val TAB_MANGA = 4
+        const val TAB_MYLIST = 5
+        const val TAB_LIVE = 6
+        const val TAB_SEARCH = 7
+        const val TAB_SETTINGS = 8
     }
 }
 

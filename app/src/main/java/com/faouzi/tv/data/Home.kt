@@ -5,7 +5,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-enum class HomeScope { ALL, MOVIES, SERIES, KIDS }
+enum class HomeScope { ALL, MOVIES, SERIES, KIDS, MANGA }
 
 enum class RowKind { POSTER, TOP10, CONTINUE, BROWSE }
 
@@ -31,6 +31,9 @@ data class HomeData(
 /** Construit l'accueil façon Netflix à partir du catalogue (appelé hors du fil principal). */
 class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
 
+    /** Dessins animés par studio (réglé par l'application, lu dans les assets). */
+    @Volatile var studios: Studios? = null
+
     companion object {
         /** Rangées de genres, dans l'ordre d'affichage, avec le libellé façon Netflix. */
         val genreRows = listOf(
@@ -54,6 +57,8 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         )
         val genreLabel = genreRows.toMap()
         private val kidsGenres = setOf("animation", "famille")
+        /** Catégories de mangas / animes japonais du fournisseur. */
+        val mangaCat = Regex("(?iu)(^|[^\\p{L}])(mangas?|animes?|anim[ée]s? japonais|animation japonaise|japanimation|crunchyroll|adn|otaku|shonen|shōnen)([^\\p{L}]|$)")
 
         fun matchesGenre(item: VodItem, genre: String): Boolean =
             if (genre == "scifi") item.genreIds.contains("scifi") || item.genreIds.contains("fantastique") else item.genreIds.contains(genre)
@@ -82,11 +87,21 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
             // Catégories masquées / langue : décidé une fois par catégorie, pas pour chaque titre
             val okCat = HashMap<String, Boolean>()
             val seen = HashMap<String, VodItem>()
+            val mangaCatOk = HashMap<String, Boolean>()
             for (it in catalog.vodItems(type)) {
-                if (it.image == null || !it.latin) continue
+                if (it.image == null) continue
                 if (!okCat.getOrPut(it.categoryId) { langs.contains(it.lang) && !hidden.contains("${type.key}:${it.categoryId}") }) continue
-                if (it.asian && !TopCharts.charted(it)) continue
-                if (scope == HomeScope.KIDS && it.genreIds.none { g -> g in kidsGenres }) continue
+                if (scope == HomeScope.MANGA) {
+                    // Mangas / animes : catégorie « Manga », « Anime »… ou dessin animé asiatique
+                    val ok = mangaCatOk.getOrPut(it.categoryId) { catalog.categoryOf(it)?.name?.let { n -> mangaCat.containsMatchIn(n) } == true }
+                    if (!ok && !(it.asian && "animation" in it.genreIds)) continue
+                } else {
+                    if (!it.latin) continue
+                    val studio = if (scope == HomeScope.KIDS) studioOf(it) else null
+                    // Asiatique : seulement s'il est dans un Top France (ou un Ghibli dans l'onglet Enfants)
+                    if (it.asian && !TopCharts.charted(it) && studio?.id != "ghibli") continue
+                    if (scope == HomeScope.KIDS && studio == null && it.genreIds.none { g -> g in kidsGenres }) continue
+                }
                 val prev = seen[it.norm]
                 if (prev == null || better(it, prev)) seen[it.norm] = it
             }
@@ -99,6 +114,11 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
     }
 
     private val poolCache = java.util.concurrent.ConcurrentHashMap<HomeScope, Pair<String, List<VodItem>>>()
+
+    /** Studio d'un dessin animé (Disney, Pixar…), ou null. */
+    fun studioOf(it: VodItem): Studios.Studio? =
+        if (it.type != ContentType.MOVIE) null
+        else studios?.studioOf(it.title, it.yearInt, it.genreIds.any { g -> g in kidsGenres })
 
     /** État qui change le contenu de l'accueil : catalogue, tes goûts / réglages, Top 10. */
     fun stamp(): String = "${catalog.version}/${store.revision}/${TopCharts.version}"
@@ -159,11 +179,13 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         cache[scope]?.let { if (it.first == stamp) return it.second }
         val d = buildFresh(scope)
         cache[scope] = stamp to d
-        if (scope != HomeScope.KIDS) diskDir?.let { HomeDisk.save(it, scope, d) }
+        if (scope != HomeScope.KIDS && scope != HomeScope.MANGA) diskDir?.let { HomeDisk.save(it, scope, d) }
         return d
     }
 
     private fun buildFresh(scope: HomeScope): HomeData {
+        if (scope == HomeScope.KIDS) return buildKids()
+        if (scope == HomeScope.MANGA) return buildManga()
         val pool = pool(scope)
         val prefGenres = store.genres
         val rows = ArrayList<HomeRow>()
@@ -253,9 +275,76 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val bannerBase = (if (recent.size >= 5) recent else pool)
             .map { it to score(it, prefGenres) + it.rating }.sortedByDescending { it.second }.take(25).map { it.first }
         val banner = bannerBase.shuffled(Random(seed + 10)).take(5)
-        val langs = if (scope == HomeScope.KIDS) emptyList() else
+        val langs = if (scope == HomeScope.KIDS || scope == HomeScope.MANGA) emptyList() else
             allOf(scope).groupingBy { it.lang }.eachCount().entries.sortedByDescending { it.value }.map { it.key to it.value }
         return HomeData(banner, rows, langs)
+    }
+
+    /** Reprises (« Continuer à regarder ») limitées aux titres de cet onglet. */
+    private fun continueRow(pool: List<VodItem>): HomeRow? {
+        val keys = pool.mapTo(HashSet()) { it.key }
+        val cont = listOf(ContentType.MOVIE, ContentType.SERIES).flatMap { store.continueWatching(it) }.sortedByDescending { it.updatedAt }
+            .filter { it.key in keys }
+            .mapNotNull { p -> (catalog.itemByKey(p.key) as? VodItem)?.let { it to p } }
+            .distinctBy { it.first.norm.ifEmpty { it.first.key } }
+        if (cont.isEmpty()) return null
+        return HomeRow("cont", "Continuer à regarder   ·   ≡ ou 🔴 pour retirer", cont.map { it.first }, RowKind.CONTINUE, cont.associate { it.first.key to it.second })
+    }
+
+    private fun bannerOf(items: List<VodItem>): List<VodItem> =
+        items.filter { it.backdrop != null || it.image != null }.sortedByDescending { it.rating }.take(20)
+            .shuffled(Random(Catalog.sessionSeed + 77)).take(5)
+
+    /** Onglet Enfants : dessins animés par studio (Disney, Pixar, DreamWorks…), puis les autres et les séries animées. */
+    private fun buildKids(): HomeData {
+        val pool = pool(HomeScope.KIDS)
+        val rows = ArrayList<HomeRow>()
+        continueRow(pool)?.let { rows += it }
+        val byStudio = LinkedHashMap<String, MutableList<VodItem>>()
+        val studioList = studios?.studios ?: emptyList()
+        val matched = HashSet<String>()
+        for (it in pool) {
+            val st = studioOf(it) ?: continue
+            byStudio.getOrPut(st.id) { ArrayList() }.add(it)
+            matched += it.key
+        }
+        for (st in studioList) {
+            val items = byStudio[st.id] ?: continue
+            if (items.isEmpty()) continue
+            // Du plus récent au plus ancien (année du film)
+            val sorted = items.sortedByDescending { it.yearInt }
+            rows += HomeRow("s:${st.id}", st.label, sorted.take(40), seeAll = Browse(st.label, HomeScope.KIDS, special = "studio:${st.id}"))
+        }
+        val cartoons = pool.filter { it.type == ContentType.MOVIE && it.key !in matched && "animation" in it.genreIds }
+        if (cartoons.isNotEmpty()) rows += HomeRow("k:films", "Autres dessins animés", cartoons.take(40), seeAll = Browse("Autres dessins animés", HomeScope.KIDS, special = "kids:films"))
+        val series = pool.filter { it.type == ContentType.SERIES && "animation" in it.genreIds }
+        if (series.isNotEmpty()) rows += HomeRow("k:series", "Séries animées", series.take(40), seeAll = Browse("Séries animées", HomeScope.KIDS, special = "kids:series"))
+        val family = pool.filter { it.key !in matched && "animation" !in it.genreIds }
+        if (family.isNotEmpty()) rows += HomeRow("k:famille", "En famille", family.take(40), seeAll = Browse("En famille", HomeScope.KIDS, special = "kids:famille"))
+        val studioItems = pool.filter { it.key in matched }
+        return HomeData(bannerOf(studioItems.ifEmpty { pool }), rows)
+    }
+
+    /** Onglet Mangas : films et séries animes, puis une rangée par catégorie manga du fournisseur. */
+    private fun buildManga(): HomeData {
+        val pool = pool(HomeScope.MANGA)
+        val rows = ArrayList<HomeRow>()
+        continueRow(pool)?.let { rows += it }
+        val series = pool.filter { it.type == ContentType.SERIES }
+        if (series.isNotEmpty()) rows += HomeRow("m:series", "Séries mangas", series.take(40), seeAll = Browse("Séries mangas", HomeScope.MANGA, special = "manga:series"))
+        val films = pool.filter { it.type == ContentType.MOVIE }
+        if (films.isNotEmpty()) rows += HomeRow("m:films", "Films mangas", films.take(40), seeAll = Browse("Films mangas", HomeScope.MANGA, special = "manga:films"))
+        val ghibli = pool.filter { studios?.studioOf(it.title, it.yearInt, true)?.id == "ghibli" && it.type == ContentType.MOVIE }
+        if (ghibli.isNotEmpty()) rows += HomeRow("m:ghibli", "Studio Ghibli", ghibli.sortedByDescending { it.yearInt })
+        // Catégories du fournisseur (« Manga VF », « Anime VOSTFR »…)
+        val byCat = pool.groupBy { "${it.type.key}:${it.categoryId}" }
+        for ((k, items) in byCat.entries.sortedByDescending { it.value.size }) {
+            if (items.size < 4) continue
+            val first = items.first()
+            val name = catalog.categoryOf(first)?.cleanName ?: continue
+            rows += HomeRow("m:c:$k", name, items.take(40), seeAll = Browse(name, HomeScope.MANGA, special = "cat:$k"))
+        }
+        return HomeData(bannerOf(pool), rows)
     }
 
     fun similar(item: VodItem, pool: List<VodItem> = pool(if (item.type == ContentType.MOVIE) HomeScope.MOVIES else HomeScope.SERIES), limit: Int = 20): List<VodItem> =
@@ -285,6 +374,19 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
                     .sortedByDescending { it.lang == "FR" }
                 return com.faouzi.tv.util.Credits.match(credits, all, { it.title }, { it.yearInt })
                     .let { if (sort == "recent") it else catalog.sortItems(it, sort) }
+            }
+            b.special?.startsWith("studio:") == true -> {
+                val id = b.special.substringAfter(':')
+                pool(HomeScope.KIDS).filter { studioOf(it)?.id == id }.sortedByDescending { it.yearInt }
+            }
+            b.special == "kids:films" -> pool(HomeScope.KIDS).filter { it.type == ContentType.MOVIE && studioOf(it) == null && "animation" in it.genreIds }
+            b.special == "kids:series" -> pool(HomeScope.KIDS).filter { it.type == ContentType.SERIES && "animation" in it.genreIds }
+            b.special == "kids:famille" -> pool(HomeScope.KIDS).filter { studioOf(it) == null && "animation" !in it.genreIds }
+            b.special == "manga:films" -> pool(HomeScope.MANGA).filter { it.type == ContentType.MOVIE }
+            b.special == "manga:series" -> pool(HomeScope.MANGA).filter { it.type == ContentType.SERIES }
+            b.special?.startsWith("cat:") == true -> {
+                val k = b.special.substringAfter(':')
+                pool(b.scope).filter { "${it.type.key}:${it.categoryId}" == k }
             }
             b.genre != null -> pool(b.scope).filter { matchesGenre(it, b.genre) }
             else -> pool(b.scope)

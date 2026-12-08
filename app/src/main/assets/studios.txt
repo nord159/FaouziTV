@@ -1,0 +1,203 @@
+#disney|Disney
+1937|Blanche-Neige et les Sept Nains|Blanche Neige et les 7 nains|Snow White and the Seven Dwarfs
+1940|Pinocchio
+1940|Fantasia
+1941|Dumbo
+1942|Bambi
+1950|Cendrillon|Cinderella
+1951|Alice au pays des merveilles|Alice in Wonderland
+1953|Peter Pan
+1955|La Belle et le Clochard|Lady and the Tramp
+1959|La Belle au bois dormant|Sleeping Beauty
+1961|Les 101 Dalmatiens|101 Dalmatiens|One Hundred and One Dalmatians
+1963|Merlin l'enchanteur|The Sword in the Stone
+1967|Le Livre de la jungle|The Jungle Book
+1970|Les Aristochats|The Aristocats
+1973|Robin des Bois|Robin Hood
+1977|Les Aventures de Winnie l'ourson|The Many Adventures of Winnie the Pooh
+1977|Les Aventures de Bernard et Bianca|Bernard et Bianca|The Rescuers
+1981|Rox et Rouky|The Fox and the Hound
+1985|Taram et le Chaudron magique|The Black Cauldron
+1986|Basil, détective privé|The Great Mouse Detective
+1988|Oliver et Compagnie|Oliver & Company
+1989|La Petite Sirène|The Little Mermaid
+1990|Bernard et Bianca au pays des kangourous|The Rescuers Down Under
+1991|La Belle et la Bête|Beauty and the Beast
+1992|Aladdin
+1994|Le Roi lion|The Lion King
+1995|Pocahontas|Pocahontas, une légende indienne
+1996|Le Bossu de Notre-Dame|The Hunchback of Notre Dame
+1997|Hercule|Hercules
+1998|Mulan
+1999|Tarzan
+1999|Fantasia 2000
+2000|Dinosaure|Dinosaur
+2000|Kuzco, l'empereur mégalo|Kuzco|The Emperor's New Groove
+2001|Atlantide, l'empire perdu|Atlantide|Atlantis: The Lost Empire
+2002|Lilo et Stitch|Lilo & Stitch
+2002|La Planète au trésor|La Planète au trésor, un nouvel univers|Treasure Planet
+2003|Frère des ours|Brother Bear
+2004|La ferme se rebelle|Home on the Range
+2005|Chicken Little
+2007|Bienvenue chez les Robinson|Meet the Robinsons
+2008|Volt, star malgré lui|Volt|Bolt
+2009|La Princesse et la Grenouille|The Princess and the Frog
+2010|Raiponce|Tangled
+2011|Winnie l'ourson|Winnie the Pooh
+2012|Les Mondes de Ralph|Wreck-It Ralph
+2013|La Reine des neiges|Frozen
+2014|Les Nouveaux Héros|Big Hero 6
+2016|Zootopie|Zootopia
+2016|Vaiana, la légende du bout du monde|Vaiana|Moana
+2018|Ralph 2.0|Ralph Breaks the Internet
+2019|La Reine des neiges 2|La Reine des neiges II|Frozen II|Frozen 2
+2021|Raya et le Dernier Dragon|Raya and the Last Dragon
+2021|Encanto, la fantastique famille Madrigal|Encanto
+2022|Avalonia, l'étrange voyage|Avalonia|Strange World
+2023|Wish, Asha et la bonne étoile|Wish
+2024|Vaiana 2|Moana 2
+2025|Zootopie 2|Zootopia 2
+#pixar|Pixar
+1995|Toy Story
+1998|1001 pattes|Mille et une pattes|A Bug's Life
+1999|Toy Story 2
+2001|Monstres et Cie|Monstres & Cie|Monsters, Inc.
+2003|Le Monde de Nemo|Finding Nemo
+2004|Les Indestructibles|The Incredibles
+2006|Cars|Cars : Quatre Roues|Cars, quatre roues
+2007|Ratatouille
+2008|WALL-E|WALL·E|Wall-E
+2009|Là-haut|Up
+2010|Toy Story 3
+2011|Cars 2
+2012|Rebelle|Brave
+2013|Monstres Academy|Monsters University
+2015|Vice-Versa|Vice Versa|Inside Out
+2015|Le Voyage d'Arlo|The Good Dinosaur
+2016|Le Monde de Dory|Finding Dory
+2017|Cars 3
+2017|Coco
+2018|Les Indestructibles 2|Incredibles 2
+2019|Toy Story 4
+2020|En avant|Onward
+2020|Soul
+2021|Luca
+2022|Alerte rouge|Turning Red
+2022|Buzz l'Éclair|Lightyear
+2023|Élémentaire|Elemental
+2024|Vice-Versa 2|Vice Versa 2|Inside Out 2
+2025|Elio
+#dreamworks|DreamWorks
+1998|Fourmiz|Antz
+1998|Le Prince d'Égypte|The Prince of Egypt
+2000|La Route d'Eldorado|The Road to El Dorado
+2000|Chicken Run
+2001|Shrek
+2002|Spirit, l'étalon des plaines|Spirit: Stallion of the Cimarron
+2003|Sinbad, la légende des sept mers|Sinbad: Legend of the Seven Seas
+2004|Shrek 2
+2004|Gang de requins|Shark Tale
+2005|Madagascar
+2005|Wallace et Gromit : Le Mystère du lapin-garou|Wallace & Gromit: The Curse of the Were-Rabbit
+2006|Nos voisins, les hommes|Over the Hedge
+2006|Souris City|Flushed Away
+2007|Shrek le troisième|Shrek 3|Shrek the Third
+2007|Bee Movie : Drôle d'abeille|Bee Movie
+2008|Kung Fu Panda
+2008|Madagascar 2|Madagascar 2 : La Grande Évasion|Madagascar: Escape 2 Africa
+2009|Monstres contre Aliens|Monsters vs. Aliens
+2010|Dragons|How to Train Your Dragon
+2010|Shrek 4 : Il était une fin|Shrek 4|Shrek Forever After
+2010|Megamind
+2011|Kung Fu Panda 2
+2011|Le Chat Potté|Puss in Boots
+2012|Madagascar 3 : Bons baisers d'Europe|Madagascar 3|Madagascar 3: Europe's Most Wanted
+2012|Les Cinq Légendes|Rise of the Guardians
+2013|Les Croods|The Croods
+2013|Turbo
+2014|M. Peabody et Sherman : Les Voyages dans le temps|M. Peabody et Sherman|Mr. Peabody & Sherman
+2014|Dragons 2|How to Train Your Dragon 2
+2014|Les Pingouins de Madagascar|Penguins of Madagascar
+2015|En route !|En route|Home
+2016|Kung Fu Panda 3
+2016|Les Trolls|Trolls
+2017|Baby Boss|The Boss Baby
+2017|Capitaine Superslip|Captain Underpants: The First Epic Movie
+2019|Dragons 3 : Le Monde caché|Dragons 3|How to Train Your Dragon: The Hidden World
+2019|Abominable
+2020|Les Trolls 2 : Tournée mondiale|Les Trolls 2|Trolls World Tour
+2020|Les Croods 2 : Une nouvelle ère|Les Croods 2|The Croods: A New Age
+2021|Baby Boss 2 : Une affaire de famille|Baby Boss 2|The Boss Baby: Family Business
+2021|Spirit : L'Indomptable|Spirit Untamed
+2022|Les Bad Guys|The Bad Guys
+2022|Le Chat Potté 2 : La Dernière Quête|Le Chat Potté 2|Puss in Boots: The Last Wish
+2023|Ruby, l'ado kraken|Ruby Gillman, Teenage Kraken
+2023|Les Trolls 3|Trolls 3|Trolls Band Together
+2024|Kung Fu Panda 4
+2024|Le Robot sauvage|The Wild Robot
+2025|Les Bad Guys 2|The Bad Guys 2
+#illumination|Illumination (Minions)
+2010|Moi, moche et méchant|Despicable Me
+2012|Le Lorax|The Lorax
+2013|Moi, moche et méchant 2|Despicable Me 2
+2015|Les Minions|Minions
+2016|Comme des bêtes|The Secret Life of Pets
+2016|Tous en scène|Sing
+2017|Moi, moche et méchant 3|Despicable Me 3
+2018|Le Grinch|The Grinch
+2019|Comme des bêtes 2|The Secret Life of Pets 2
+2021|Tous en scène 2|Sing 2
+2022|Les Minions 2 : Il était une fois Gru|Les Minions 2|Minions: The Rise of Gru
+2023|Super Mario Bros. le film|Super Mario Bros, le film|The Super Mario Bros. Movie
+2023|Migration
+2024|Moi, moche et méchant 4|Despicable Me 4
+#ghibli|Studio Ghibli
+1984|Nausicaä de la vallée du vent|Nausicaa de la vallee du vent|Nausicaä of the Valley of the Wind
+1986|Le Château dans le ciel|Laputa|Castle in the Sky
+1988|Mon voisin Totoro|My Neighbor Totoro
+1988|Le Tombeau des lucioles|Grave of the Fireflies
+1989|Kiki la petite sorcière|Kiki's Delivery Service
+1991|Souvenirs goutte à goutte|Only Yesterday
+1992|Porco Rosso
+1994|Pompoko
+1995|Si tu tends l'oreille|Whisper of the Heart
+1997|Princesse Mononoké|Princess Mononoke
+1999|Mes voisins les Yamada|My Neighbors the Yamadas
+2001|Le Voyage de Chihiro|Spirited Away
+2002|Le Royaume des chats|The Cat Returns
+2004|Le Château ambulant|Howl's Moving Castle
+2006|Les Contes de Terremer|Tales from Earthsea
+2008|Ponyo sur la falaise|Ponyo
+2010|Arrietty, le petit monde des chapardeurs|Arrietty|The Secret World of Arrietty
+2011|La Colline aux coquelicots|From Up on Poppy Hill
+2013|Le vent se lève|The Wind Rises
+2013|Le Conte de la princesse Kaguya|The Tale of the Princess Kaguya
+2014|Souvenirs de Marnie|When Marnie Was There
+2020|Aya et la Sorcière|Earwig and the Witch
+2023|Le Garçon et le Héron|The Boy and the Heron
+#sony|Sony Animation
+2006|Les Rebelles de la forêt|Open Season
+2009|Tempête de boulettes géantes|Cloudy with a Chance of Meatballs
+2012|Hôtel Transylvanie|Hotel Transylvania
+2013|Tempête de boulettes géantes 2|Cloudy with a Chance of Meatballs 2
+2015|Hôtel Transylvanie 2|Hotel Transylvania 2
+2017|Les Schtroumpfs et le village perdu|Smurfs: The Lost Village
+2018|Spider-Man : New Generation|Spider-Man: Into the Spider-Verse
+2018|Hôtel Transylvanie 3 : Des vacances monstrueuses|Hôtel Transylvanie 3|Hotel Transylvania 3
+2021|Les Mitchell contre les machines|The Mitchells vs. the Machines
+2022|Hôtel Transylvanie : Changements monstres|Hotel Transylvania: Transformania
+2023|Spider-Man : Across the Spider-Verse|Spider-Man: Across the Spider-Verse
+#bluesky|L'Âge de glace et Blue Sky
+2002|L'Âge de glace|L'Age de glace|Ice Age
+2005|Robots
+2006|L'Âge de glace 2|L'Age de glace 2|Ice Age: The Meltdown
+2008|Horton|Horton Hears a Who!
+2009|L'Âge de glace 3 : Le Temps des dinosaures|L'Âge de glace 3|L'Age de glace 3|Ice Age: Dawn of the Dinosaurs
+2011|Rio
+2012|L'Âge de glace 4 : La Dérive des continents|L'Âge de glace 4|L'Age de glace 4|Ice Age: Continental Drift
+2013|Epic : La Bataille du royaume secret|Epic|Epic
+2014|Rio 2
+2015|Snoopy et les Peanuts, le film|Snoopy et les Peanuts|The Peanuts Movie
+2016|L'Âge de glace : Les Lois de l'Univers|Ice Age: Collision Course
+2017|Ferdinand
+2019|Les Incognitos|Spies in Disguise
