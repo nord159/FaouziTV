@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-08 21:22:38.528 I/art     (10910): Starting a blocking GC JitCodeCache
+12-08 21:22:38.528 I/art     (10910): After code cache collection, code=221KB, data=196KB
+--------- beginning of crash
+12-08 21:22:38.717 F/libc    (10910): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2b56 in tid 10910 (com.faouzi.tv)
+12-08 21:22:42.844 W/art     (11122): Unexpected CPU variant for X86 using defaults: x86_64
