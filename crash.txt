@@ -1,0 +1,49 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-09 09:12:02.161 D/ProfileInstaller(12735): Skipping profile installation for com.faouzi.tv
+12-09 09:12:04.392 I/com.faouzi.tv(12735): Background concurrent copying GC freed 24309(1168KB) AllocSpace objects, 0(0B) LOS objects, 36% free, 10MB/16MB, paused 683us total 353.036ms
+--------- beginning of crash
+12-09 09:12:05.286 F/libc    (12735): Fatal signal 11 (SIGSEGV), code 0 (SI_USER) in tid 12735 (com.faouzi.tv), pid 12735 (com.faouzi.tv)
+12-09 09:12:05.668 I/crash_dump64(12984): obtaining output fd from tombstoned, type: kDebuggerdTombstone
+12-09 09:12:05.672 I/crash_dump64(12984): performing dump of process 12735 (target tid = 12735)
+12-09 09:12:05.727 F/DEBUG   (12984): *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-09 09:12:05.727 F/DEBUG   (12984): Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64:9/PSR1.180720.122/6736742:userdebug/dev-keys'
+12-09 09:12:05.727 F/DEBUG   (12984): Revision: '0'
+12-09 09:12:05.727 F/DEBUG   (12984): ABI: 'x86_64'
+12-09 09:12:05.727 F/DEBUG   (12984): pid: 12735, tid: 12735, name: com.faouzi.tv  >>> com.faouzi.tv <<<
+12-09 09:12:05.727 F/DEBUG   (12984): signal 11 (SIGSEGV), code 0 (SI_USER), fault addr --------
+12-09 09:12:05.727 F/DEBUG   (12984):     rax fffffffffffffffc  rbx 00000000000003e8  rcx 00007f56f18401da  rdx 0000000000000010
+12-09 09:12:05.727 F/DEBUG   (12984):     r8  0000000000000000  r9  0000000000000008  r10 00000000000003e8  r11 0000000000000246
+12-09 09:12:05.728 F/DEBUG   (12984):     r12 0000000000000000  r13 000000007fffffff  r14 00007f566dce6820  r15 0000000000000000
+12-09 09:12:05.728 F/DEBUG   (12984):     rdi 000000000000001f  rsi 00007ffd19db6700
+12-09 09:12:05.728 F/DEBUG   (12984):     rbp 00000000000003e8  rsp 00007ffd19db66a8  rip 00007f56f18401da
+12-09 09:12:05.759 W/com.faouzi.tv(12735): Long monitor contention with owner DefaultDispatcher-worker-15 (12905) at void okhttp3.internal.concurrent.TaskQueue.schedule(okhttp3.internal.concurrent.Task, long)(SourceFile:8) waiters=9 in okhttp3.internal.concurrent.TaskQueue okhttp3.internal.concurrent.TaskRunner.newQueue() for 146ms
+12-09 09:12:05.768 W/com.faouzi.tv(12735): Long monitor contention with owner DefaultDispatcher-worker-15 (12905) at void okhttp3.internal.concurrent.TaskQueue.schedule(okhttp3.internal.concurrent.Task, long)(SourceFile:8) waiters=10 in void okhttp3.internal.concurrent.TaskRunner.access$runTask(okhttp3.internal.concurrent.TaskRunner, okhttp3.internal.concurrent.Task) for 146ms
+12-09 09:12:05.827 W/com.faouzi.tv(12735): Long monitor contention with owner DefaultDispatcher-worker-15 (12905) at void okhttp3.internal.concurrent.TaskQueue.schedule(okhttp3.internal.concurrent.Task, long)(SourceFile:8) waiters=14 in okhttp3.internal.concurrent.TaskQueue okhttp3.internal.concurrent.TaskRunner.newQueue() for 138ms
+12-09 09:12:05.889 F/DEBUG   (12984): 
+12-09 09:12:05.889 F/DEBUG   (12984): backtrace:
+12-09 09:12:05.890 F/DEBUG   (12984):     #00 pc 000000000007e1da  /system/lib64/libc.so (__epoll_pwait+10)
+12-09 09:12:05.890 F/DEBUG   (12984):     #01 pc 0000000000013d12  /system/lib64/libutils.so (android::Looper::pollInner(int)+162)
+12-09 09:12:05.890 F/DEBUG   (12984):     #02 pc 0000000000013bc9  /system/lib64/libutils.so (android::Looper::pollOnce(int, int*, int*, void**)+41)
+12-09 09:12:05.890 F/DEBUG   (12984):     #03 pc 000000000011cec5  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce(_JNIEnv*, _jobject*, long, int)+37)
+12-09 09:12:05.890 F/DEBUG   (12984):     #04 pc 00000000003dce2b  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.media.MediaExtractor.seekTo [DEDUPED]+187)
+12-09 09:12:05.890 F/DEBUG   (12984):     #05 pc 0000000000ac201c  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.os.MessageQueue.next+220)
+12-09 09:12:05.890 F/DEBUG   (12984):     #06 pc 0000000000abf866  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.os.Looper.loop+518)
+12-09 09:12:05.890 F/DEBUG   (12984):     #07 pc 00000000008921f7  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.app.ActivityThread.main+583)
+12-09 09:12:05.949 W/com.faouzi.tv(12735): Long monitor contention with owner DefaultDispatcher-worker-21 (12911) at void okhttp3.internal.concurrent.TaskQueue.schedule(okhttp3.internal.concurrent.Task, long)(SourceFile:8) waiters=14 in okhttp3.internal.concurrent.TaskQueue okhttp3.internal.concurrent.TaskRunner.newQueue() for 195ms
+12-09 09:12:05.954 W/com.faouzi.tv(12735): Long monitor contention with owner DefaultDispatcher-worker-22 (12912) at void okhttp3.internal.concurrent.TaskQueue.schedule(okhttp3.internal.concurrent.Task, long)(SourceFile:8) waiters=12 in okhttp3.internal.concurrent.TaskQueue okhttp3.internal.concurrent.TaskRunner.newQueue() for 176ms
+12-09 09:12:05.958 F/DEBUG   (12984):     #08 pc 00000000005c3c16  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-09 09:12:05.958 F/DEBUG   (12984):     #09 pc 00000000000cf483  /system/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+243)
+12-09 09:12:05.958 F/DEBUG   (12984):     #10 pc 00000000004b7389  /system/lib64/libart.so (art::(anonymous namespace)::InvokeWithArgArray(art::ScopedObjectAccessAlreadyRunnable const&, art::ArtMethod*, art::(anonymous namespace)::ArgArray*, art::JValue*, char const*)+89)
+12-09 09:12:05.958 F/DEBUG   (12984):     #11 pc 00000000004b9167  /system/lib64/libart.so (art::InvokeMethod(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jobject*, _jobject*, unsigned long)+1447)
+12-09 09:12:05.958 F/DEBUG   (12984):     #12 pc 0000000000433708  /system/lib64/libart.so (art::Method_invoke(_JNIEnv*, _jobject*, _jobject*, _jobjectArray*)+56)
+12-09 09:12:05.958 F/DEBUG   (12984):     #13 pc 000000000011c623  /system/framework/x86_64/boot.oat (offset 0x110000) (java.lang.Class.getDeclaredMethodInternal [DEDUPED]+227)
+12-09 09:12:05.958 F/DEBUG   (12984):     #14 pc 0000000000bfd88d  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run+141)
+12-09 09:12:05.958 F/DEBUG   (12984):     #15 pc 0000000000c04b24  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (com.android.internal.os.ZygoteInit.main+2804)
+12-09 09:12:05.958 F/DEBUG   (12984):     #16 pc 00000000005c3c16  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-09 09:12:05.958 F/DEBUG   (12984):     #17 pc 00000000000cf483  /system/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+243)
+12-09 09:12:05.958 F/DEBUG   (12984):     #18 pc 00000000004b7389  /system/lib64/libart.so (art::(anonymous namespace)::InvokeWithArgArray(art::ScopedObjectAccessAlreadyRunnable const&, art::ArtMethod*, art::(anonymous namespace)::ArgArray*, art::JValue*, char const*)+89)
+12-09 09:12:05.958 F/DEBUG   (12984):     #19 pc 00000000004b6f52  /system/lib64/libart.so (art::InvokeWithVarArgs(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, __va_list_tag*)+434)
+12-09 09:12:05.958 F/DEBUG   (12984):     #20 pc 00000000003a0ab7  /system/lib64/libart.so (art::JNI::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, __va_list_tag*)+791)
+12-09 09:12:05.958 F/DEBUG   (12984):     #21 pc 00000000000b2099  /system/lib64/libandroid_runtime.so (_JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+153)
+12-09 09:12:05.958 F/DEBUG   (12984):     #22 pc 00000000000b5260  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+736)
+12-09 09:12:05.958 F/DEBUG   (12984):     #23 pc 00000000000021fd  /system/bin/app_process64 (main+1357)
