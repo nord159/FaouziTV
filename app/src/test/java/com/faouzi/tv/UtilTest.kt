@@ -336,3 +336,14 @@ class CreditsTest {
         assertFalse(Tags.isQuebec("FRANCE FILMS"))
     }
 }
+
+class SportTitleTest {
+    @Test fun evenements() {
+        org.junit.Assert.assertTrue(com.faouzi.tv.util.SportTitle.isEvent("Football : Marseille - Lille"))
+        org.junit.Assert.assertTrue(com.faouzi.tv.util.SportTitle.isEvent("Ligue des champions : PSG / Bayern"))
+        org.junit.Assert.assertTrue(com.faouzi.tv.util.SportTitle.isEvent("Formule 1 - Grand Prix d'Abu Dhabi"))
+        org.junit.Assert.assertFalse(com.faouzi.tv.util.SportTitle.isEvent("L'Équipe du soir"))
+        org.junit.Assert.assertFalse(com.faouzi.tv.util.SportTitle.isEvent("Ligue 1 magazine"))
+        org.junit.Assert.assertFalse(com.faouzi.tv.util.SportTitle.isEvent("Les Feux de l'amour"))
+    }
+}

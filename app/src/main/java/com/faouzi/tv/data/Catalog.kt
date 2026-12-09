@@ -730,6 +730,32 @@ class Catalog(private val context: Context, private val store: UserStore) {
             .take(limit)
     }
 
+    /** « Sport du jour » : matchs et grands événements sportifs encore à venir aujourd'hui sur les chaînes sport françaises. */
+    suspend fun sportToday(limit: Int = 25): List<Pair<LiveChannel, EpgEntry>> {
+        if (api == null) return emptyList()
+        val chs = withContext(Dispatchers.Default) {
+            ensureSort()
+            val fr = frenchLiveCategories().map { it.id }.toSet()
+            val hidden = store.hiddenCategories
+            dedupe(channels.filter { it.categoryId in fr && "live:${it.categoryId}" !in hidden && themeCache[it.id] == ChannelSort.Theme.SPORT }).take(40)
+        }
+        val now = System.currentTimeMillis()
+        val midnight = java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.DAY_OF_YEAR, 1); set(java.util.Calendar.HOUR_OF_DAY, 2); set(java.util.Calendar.MINUTE, 0)
+        }.timeInMillis
+        val sem = kotlinx.coroutines.sync.Semaphore(8)
+        val found = coroutineScope {
+            chs.map { ch ->
+                async {
+                    sem.acquire()
+                    val list = try { epg(ch.id) } finally { sem.release() }
+                    list.filter { it.end > now && it.start < midnight && com.faouzi.tv.util.SportTitle.isEvent(it.title) }.map { ch to it }
+                }
+            }.flatMap { it.await() }
+        }
+        return found.sortedBy { it.second.start }.distinctBy { SearchMatch.simplify(it.second.title) + it.second.start }.take(limit)
+    }
+
     suspend fun epg(streamId: Int): List<EpgEntry> {
         val c = epgCache[streamId]
         val now = System.currentTimeMillis()

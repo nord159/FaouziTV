@@ -224,6 +224,31 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
     LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
 }
 
+/** Matchs et grands événements sportifs d'aujourd'hui sur les chaînes sport (rien si aucun). */
+@Composable
+private fun SportTodayRow(nav: Nav, mem: FocusMemory) {
+    val app = FaouziApp.instance
+    var list by remember { mutableStateOf(emptyList<Pair<LiveChannel, com.faouzi.tv.data.EpgEntry>>()) }
+    LaunchedEffect(app.catalog.version) {
+        list = try { app.catalog.sportToday() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+    }
+    if (list.isEmpty()) return
+    val fmt = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE) }
+    Column {
+        RowTitle("⚽ Sport du jour")
+        LazyRow(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(list, key = { "${it.first.id}:${it.second.start}" }) { (ch, e) ->
+                val now = System.currentTimeMillis()
+                val whenTxt = if (e.start <= now) "En ce moment" else "À " + fmt.format(java.util.Date(e.start))
+                TextTile(e.title, "${ch.name.take(22)} · $whenTxt", {
+                    app.live.play(ch)
+                    nav.push(Screen.LiveFull(ch.categoryId))
+                }, Modifier.remembered(mem, "sport/${ch.id}/${e.start}"))
+            }
+        }
+    }
+}
+
 /** Heure (et jour) sous le logo, mise à jour chaque minute. */
 @Composable
 private fun Clock() {
@@ -348,7 +373,11 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                 Text("Rien à afficher ici pour l'instant.", color = C.dim, modifier = Modifier.padding(48.dp))
         }
         if (d != null) FadedRows(Modifier.weight(1f)) { rowSpec -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
-            items(d.rows, key = { it.id }) { row -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
+            // « Sport du jour » sur l'Accueil, juste après la première rangée (Continuer à regarder)
+            val split = if (scope == HomeScope.ALL) 1 else d.rows.size
+            itemsIndexed(d.rows, key = { _, r -> r.id }) { index, row -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
+                Column {
+                if (index == split) SportTodayRow(nav, mem)
                 when (row.kind) {
                     RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
                     RowKind.TOP10 -> Top10Row(row, mem, { if (!notYet()) open(it) }, onFocused)
@@ -373,7 +402,9 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                         trailing = row.seeAll?.let { b -> { MoreTile({ if (!notYet()) nav.push(Screen.BrowseGrid(b)) }, Modifier.remembered(mem, "${row.id}/more")) } },
                     )
                 }
+                }
             } }
+            if (scope == HomeScope.ALL && d.rows.size <= 1) item(key = "sport") { SportTodayRow(nav, mem) }
         } }
     }
 }
