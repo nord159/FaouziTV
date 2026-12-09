@@ -5,7 +5,7 @@ name: Test émulateur
 on:
   push:
     branches: ['claude/**']
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'phone/**', '.github/workflows/phone.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
         if: matrix.apk == 'build'
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PversionCode=99999 -Pminify=${{ matrix.minify }}
+          ./gradlew :app:assembleRelease -PversionCode=99999 -Pminify=${{ matrix.minify }}
           cp app/build/outputs/apk/release/app-release.apk test.apk
 
       - name: APK publié
