@@ -22,6 +22,10 @@ class FaouziApp : Application(), ImageLoaderFactory {
     lateinit var catalog: Catalog
     lateinit var home: HomeBuilder
     lateinit var remote: FireRemote
+    /** Chaîne regardée en ce moment (le code partagé des Fennecs s'en sert pour ne pas gâcher le match regardé). */
+    val live = LiveNow()
+
+    class LiveNow { @Volatile var current: com.faouzi.tv.data.LiveChannel? = null }
 
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
 

@@ -95,6 +95,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Utilisé par util/PhoneForm.kt (QR code de l'app TV), compilé avec le code partagé
+    implementation("com.google.zxing:core:3.5.3")
 
     // Télécommande : client ADB en Kotlin (sans serveur adb), pour piloter la Fire TV par le Wi-Fi
     implementation("dev.mobile:dadb:1.2.10")

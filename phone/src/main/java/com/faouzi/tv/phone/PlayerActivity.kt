@@ -133,6 +133,7 @@ class PlayerActivity : ComponentActivity() {
                 val id = liveIds.getOrElse(liveIndex) { itemId }
                 val ch = app.catalog.channel(id)
                 info.text = ch?.let { (if (it.num > 0) "${it.num}  " else "") + it.name } ?: ""
+                app.live.current = ch
                 if (ch != null) { app.store.addRecentChannel(ch.id); app.store.lastLiveChannel = ch.id }
                 val ext = if (liveFormat == 0) "ts" else "m3u8"
                 MediaItem.Builder().setUri(api.liveUrl(id, ext))
@@ -228,6 +229,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (kind == KIND_LIVE) app.live.current = null
         player.release()
         super.onDestroy()
     }
