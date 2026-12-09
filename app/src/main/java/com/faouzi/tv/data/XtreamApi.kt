@@ -30,9 +30,11 @@ class XtreamApi(val creds: Credentials) {
 
         /** Accepte "monserveur.com:8080", "http://x:80/", ou un lien get.php complet. */
         fun parseInput(serverRaw: String, userRaw: String, passRaw: String): Credentials {
-            var server = serverRaw.trim()
-            var user = userRaw.trim()
-            var pass = passRaw.trim()
+            // Espaces tapés par erreur à la télécommande (« http:// monserveur.com ») : on les enlève tous
+            val ws = Regex("\\s+")
+            var server = serverRaw.replace(ws, "")
+            var user = userRaw.replace(ws, "")
+            var pass = passRaw.replace(ws, "")
             if (server.contains("username=")) {
                 val q = server.substringAfter('?')
                 q.split('&').forEach {

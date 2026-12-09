@@ -123,6 +123,8 @@ class XtreamParseTest {
 
     @Test fun adresseDuServeur() {
         assertEquals(Credentials("http://iptv.exemple:8080", "u", "p"), XtreamApi.parseInput(" iptv.exemple:8080/ ", " u ", "p"))
+        // Espace tapé par erreur après « http:// »
+        assertEquals(Credentials("http://pl.exemple.com:80", "123", "456"), XtreamApi.parseInput("http:// pl.exemple.com:80", "123 ", " 456"))
         assertEquals("https://x.tv", XtreamApi.parseInput("https://x.tv/player_api.php", "u", "p").server)
         // Lien complet get.php : identifiants repris du lien (mot de passe avec caractères spéciaux)
         val c = XtreamApi.parseInput("http://x.tv:80/get.php?username=jean&password=a%26b%3Dc&type=m3u_plus", "", "")

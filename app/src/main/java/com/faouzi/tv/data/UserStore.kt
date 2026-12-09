@@ -55,7 +55,9 @@ class UserStore(context: Context) {
     var credentials: Credentials?
         get() {
             val s = sp.getString("server", null) ?: return null
-            return Credentials(s, sp.getString("user", "")!!, sp.getString("pass", "")!!)
+            // Sans espaces (anciennes saisies avec un espace en trop)
+            val ws = Regex("\\s+")
+            return Credentials(s.replace(ws, ""), sp.getString("user", "")!!.replace(ws, ""), sp.getString("pass", "")!!.replace(ws, ""))
         }
         set(v) {
             sp.edit().apply {

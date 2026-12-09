@@ -388,9 +388,12 @@ fun Logo(size: Int) {
 fun LoginScreen(nav: Nav) {
     val app = FaouziApp.instance
     val old = app.store.credentials
+    // Retour : on garde le compte déjà enregistré au lieu de rester bloqué ici
+    if (old != null) androidx.activity.compose.BackHandler { nav.reset(Screen.Loading(false)) }
     var server by remember { mutableStateOf(old?.server ?: "") }
     var user by remember { mutableStateOf(old?.user ?: "") }
-    var pass by remember { mutableStateOf("") }
+    // Mot de passe déjà rempli : revenir ici par erreur ne demande pas de tout retaper
+    var pass by remember { mutableStateOf(old?.pass ?: "") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -398,7 +401,9 @@ fun LoginScreen(nav: Nav) {
     val first = remember { FocusRequester() }
 
     fun loggedIn(creds: com.faouzi.tv.data.Credentials) {
-        if (old != null && old != creds) app.store.clearAccount()
+        // Autre fournisseur seulement : on repart de zéro. Même serveur (autre code d'abonnement) : on garde
+        // favoris, reprise et réglages
+        if (old != null && old.server != creds.server) app.store.clearAccount()
         app.store.credentials = creds
         app.catalog.setCredentials(creds)
         nav.reset(Screen.Loading(forceRefresh = true))
@@ -474,7 +479,10 @@ fun LoginScreen(nav: Nav) {
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
             Spacer(Modifier.height(16.dp))
-            TvButton(if (busy) "Connexion…" else "Se connecter", { submit() }, primary = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButton(if (busy) "Connexion…" else "Se connecter", { submit() }, primary = true)
+                if (old != null) TvButton("Garder mon compte actuel", { nav.reset(Screen.Loading(false)) })
+            }
             error?.let { Text(it, color = Color(0xFFFF6B6B), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp)) }
         }
     }
