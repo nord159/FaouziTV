@@ -284,17 +284,10 @@ fun LikeButton(item: com.faouzi.tv.data.VodItem, modifier: Modifier) {
     }, modifier, selected = liked)
 }
 
-/** Ouvre la bande-annonce YouTube (appli YouTube de la Fire TV, sinon navigateur). */
+/** Lance la bande-annonce dans le lecteur YouTube préféré. */
 fun openTrailer(context: android.content.Context, trailer: String, nav: Nav) {
     val id = trailer.substringAfter("v=").substringAfterLast('/').substringBefore('&').trim()
-    val intents = listOf(
-        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("vnd.youtube:$id")),
-        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$id")),
-    )
-    for (it in intents) {
-        try { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
-    }
-    nav.toast = "Installe l'appli YouTube sur la Fire TV pour voir la bande-annonce."
+    Apps.openYouTubeVideo(context, id, nav)
 }
 
 @Composable

@@ -8,8 +8,10 @@ import android.net.Uri
 object Apps {
     class App(val name: String, val packages: List<String>, val fireStore: String, val playStore: String, val webFallback: String? = null)
 
-    // SmartTube d'abord (déjà installé chez NORDINE : YouTube sans pub, avec son compte), sinon l'appli officielle
-    val YOUTUBE = App("YouTube", listOf("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv", "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.google.android.youtube"),
+    private val SMART_TUBE = listOf("org.smarttube.stable", "org.smarttube.beta",
+        "com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv")
+    val YOUTUBE = App("YouTube", SMART_TUBE + listOf("com.amazon.firetv.youtube",
+        "com.google.android.youtube.tv", "com.google.android.youtube"),
         "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "https://www.youtube.com")
     val YOUTUBE_KIDS = App("YouTube Kids", listOf("com.amazon.firetv.youtube.kids", "com.google.android.youtube.tvkids", "com.google.android.apps.youtube.kids"),
         "com.amazon.firetv.youtube.kids", "com.google.android.youtube.tvkids")
@@ -42,9 +44,60 @@ object Apps {
         } catch (_: Throwable) { null }
     }
 
+    private fun launchIntent(context: Context, pkg: String): Intent? = try {
+        context.packageManager.getLeanbackLaunchIntentForPackage(pkg)
+            ?: context.packageManager.getLaunchIntentForPackage(pkg)
+    } catch (_: Exception) { null }
+
+    private fun launch(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: android.content.ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    /** null : aucun SmartTube lançable détecté. Sinon, ne jamais basculer en silence vers YouTube officiel. */
+    private fun openSmartTube(context: Context, video: Uri? = null): Boolean? {
+        var found = false
+        for (pkg in SMART_TUBE) {
+            val main = launchIntent(context, pkg) ?: continue
+            found = true
+            val target = video?.let { Intent(Intent.ACTION_VIEW, it).setPackage(pkg) } ?: main
+            if (launch(context, target)) return true
+        }
+        return if (found) false else null
+    }
+
+    fun openYouTubeVideo(context: Context, id: String, nav: Nav) {
+        if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+            nav.toast = "Le lien de la bande-annonce est invalide."
+            return
+        }
+        val url = Uri.Builder().scheme("https").authority("www.youtube.com").path("/watch")
+            .appendQueryParameter("v", id).build()
+        val preferred = openSmartTube(context, url)
+        if (preferred != null) {
+            if (!preferred) nav.toast = "SmartTube n’a pas pu ouvrir cette bande-annonce."
+            return
+        }
+        if (launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$id")))) return
+        if (launch(context, Intent(Intent.ACTION_VIEW, url))) return
+        nav.toast = "Aucune appli ne peut ouvrir cette bande-annonce."
+    }
+
     fun open(context: Context, app: App, nav: Nav) {
+        if (app === YOUTUBE) {
+            val preferred = openSmartTube(context)
+            if (preferred != null) {
+                if (!preferred) nav.toast = "Impossible d’ouvrir SmartTube sur cette TV."
+                return
+            }
+        }
         val pm = context.packageManager
-        for (pkg in app.packages) {
+        val candidates = if (app === YOUTUBE) app.packages.filterNot { it in SMART_TUBE } else app.packages
+        for (pkg in candidates) {
             val intent = try {
                 pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
             } catch (_: Exception) { null }

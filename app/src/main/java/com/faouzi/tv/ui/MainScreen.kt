@@ -666,6 +666,17 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
                 app.store.streamFormat = when (app.store.streamFormat) { "auto" -> "ts"; "ts" -> "hls"; else -> "auto" }
             }
         }
+        item {
+            val stableHint = when {
+                !app.store.stableLive -> "Désactivé : démarrage rapide"
+                app.store.streamFormat == "ts" -> "Indisponible en TS uniquement ; choisir Auto ou HLS"
+                else -> "Objectif : 1 min 30 de retard si la chaîne le permet"
+            }
+            SettingRow("Direct stabilisé (–1 min 30)", stableHint, Modifier.remembered(mem, "stable-live")) {
+                app.store.stableLive = !app.store.stableLive
+                nav.toast = "Le réglage s’applique à la prochaine chaîne"
+            }
+        }
         item { SettingRow("Langues de l'accueil", app.store.languages.joinToString(", ") { it.ifEmpty { "sans langue" } }, Modifier.remembered(mem, "langs")) { nav.push(Screen.Languages(false)) } }
         item { SettingRow("Genres préférés", "${app.store.genres.size} genre(s) choisi(s)", Modifier.remembered(mem, "genres")) { nav.push(Screen.Genres(false)) } }
         item { SettingRow("Masquer des catégories TV", "", Modifier.remembered(mem, "hl")) { nav.push(Screen.Hidden(ContentType.LIVE)) } }
