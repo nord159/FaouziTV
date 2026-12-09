@@ -298,12 +298,43 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     private fun scheduleRetry() {
         val ch = streaming ?: current ?: return
-        if (retries >= 6) { status = (lastError ?: "Flux indisponible.") + " Change de chaîne ou réessaie plus tard."; return }
+        if (retries >= 6) {
+            // On ne laisse plus tomber : nouvel essai toutes les 30 s (et tout de suite quand internet revient)
+            status = (lastError ?: "Flux indisponible.") + " Nouvel essai automatique dans 30 s, ou change de chaîne."
+            handler.removeCallbacksAndMessages(null)
+            handler.postDelayed({ if (streaming?.id == ch.id && current != null) { formatIndex = 0; start(ch, keepFormatIndex = true) } }, 30_000)
+            return
+        }
         retries++
         status = "Reconnexion… ($retries/6)"
         val delay = 1000L * (1 shl (retries - 1)).coerceAtMost(16)
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ if (streaming?.id == ch.id) { formatIndex = 0; start(ch, keepFormatIndex = true) } }, delay)
+    }
+
+    /** Internet revient (box redémarrée, Wi-Fi retrouvé) : on relance tout de suite la chaîne si elle était coupée. */
+    private val netCallback = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: android.net.Network) {
+            handler.post {
+                val ch = current ?: return@post
+                val p = _player ?: return@post
+                if (timeshift != null) return@post
+                val broken = p.playerError != null || p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED || retries > 0
+                if (!broken) return@post
+                retries = 0; formatIndex = 0; lastError = null
+                status = "Internet revenu : reprise du direct…"
+                handler.removeCallbacksAndMessages(null)
+                start(streaming ?: ch, keepFormatIndex = false)
+            }
+        }
+    }
+
+    init {
+        try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.registerNetworkCallback(android.net.NetworkRequest.Builder()
+                .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), netCallback)
+        } catch (_: Exception) { }
     }
 
     fun play(ch: LiveChannel) {
