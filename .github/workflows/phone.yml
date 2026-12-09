@@ -64,8 +64,11 @@ jobs:
 
       - name: Vérifier la clé de signature
         run: |
-          FP=$(keytool -printcert -jarfile FaouziTV-Telephone.apk 2>/dev/null | grep -m1 'SHA256:' | awk '{print $2}')
-          EXPECTED=$(tr -d ' \r\n' < signing/release.sha256 2>/dev/null || true)
+          # minSdk 26 : APK signé en v2 seulement (keytool ne lit que la v1), on passe donc par apksigner
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          FP=$("$APKSIGNER" verify --print-certs FaouziTV-Telephone.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' | tr 'A-F' 'a-f')
+          EXPECTED=$(tr -d ' \r\n:' < signing/release.sha256 2>/dev/null | tr 'A-F' 'a-f' || true)
+          if [ -z "$FP" ]; then echo "::error::Signature de l'APK illisible"; exit 1; fi
           if [ -n "$EXPECTED" ] && [ "$FP" != "$EXPECTED" ]; then
             echo "::error::APK signé avec une autre clé ($FP) : pas de publication"
             exit 1
