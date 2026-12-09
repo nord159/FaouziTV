@@ -11,6 +11,8 @@
 
     <!-- Onglet Applis : voir si l'app YouTube est installée (Android 11+) -->
     <queries>
+        <package android:name="org.smarttube.stable" />
+        <package android:name="org.smarttube.beta" />
         <package android:name="com.teamsmart.videomanager.tv" />
         <package android:name="com.liskovsoft.smarttubetv.beta" />
         <package android:name="com.liskovsoft.smarttubetv" />
