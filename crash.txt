@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-09 00:19:25.254 I/art     (10665): Compiler allocated 8MB to compile void com.faouzi.tv.ui.LiveScreensKt.LiveFullScreen(com.faouzi.tv.ui.Screen$LiveFull, com.faouzi.tv.ui.Nav, androidx.compose.runtime.Composer, int)
+12-09 00:19:25.307 D/ProfileInstaller(10665): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-09 00:19:27.445 F/libc    (10665): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2a48 in tid 10665 (com.faouzi.tv)
+12-09 00:19:31.720 W/art     (10885): Unexpected CPU variant for X86 using defaults: x86_64
