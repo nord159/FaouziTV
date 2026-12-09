@@ -554,6 +554,12 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
                 }
             }
             if (q.trim().length < 2) {
+                if (app.catalog.vodReady) item(key = "surprise") {
+                    TvButton("🎲  Surprends-moi : un film au hasard", {
+                        val pick = app.catalog.surprise()
+                        if (pick != null) openItem(pick, nav) else nav.toast = "Pas de film à proposer pour le moment"
+                    }, Modifier.padding(horizontal = 48.dp, vertical = 8.dp).remembered(mem, "surprise"), primary = true)
+                }
                 val recent = app.store.recentSearches
                 if (recent.isNotEmpty()) item(key = "recent") {
                     Column {

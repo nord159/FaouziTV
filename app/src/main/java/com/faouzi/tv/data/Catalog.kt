@@ -540,6 +540,17 @@ class Catalog(private val context: Context, private val store: UserStore) {
             .take(limit).map { it.first }.toList()
     }
 
+    /** « Surprends-moi » : un film au hasard parmi les bien notés et ceux qui collent à tes goûts, pas encore vus. */
+    fun surprise(): VodItem? {
+        val langs = store.effectiveLanguages()
+        val pool = movies.filter {
+            langAllowed(it, langs) && it.image != null && !it.asian && !store.isFinished(it.key) && (it.rating == 0.0 || it.rating >= 6.0)
+        }
+        if (pool.isEmpty()) return null
+        val best = pool.map { it to score(it) + Random.nextDouble() * 4.0 }.sortedByDescending { it.second }.take(150)
+        return best.random().first
+    }
+
     /** Bannière : 5 titres récents (30 j), bien notés, avec image, filtrés par langues/goûts. Change à chaque lancement. */
     fun bannerItems(type: ContentType): List<VodItem> {
         val langs = store.effectiveLanguages()
