@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Test sur émulateur : l'app démarre sur la dernière chaîne (comme sur la Fire TV), on zappe, on relance,
-# et on vérifie qu'elle ne plante pas. Captures d'écran + logcat dans smoke-out/.
+# Test sur émulateur : démarrage sans lancer le Direct, ouverture explicite, zapping et reprise.
+# Captures et logcat dans smoke-out/.
 set -u
 OUT=smoke-out; mkdir -p "$OUT"
 APK=test.apk
@@ -40,21 +40,35 @@ step() {
   if alive; then echo "OK   $1"; else echo "::error::L'app ne tourne plus après : $1"; FAIL=1; fi
 }
 
+# Même intent que depuis le lanceur Fire TV : couvre une activité froide et une activité déjà ouverte.
+launcher() { adb shell am start -n "$PKG/.ui.MainActivity" -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER; }
+live_count() { grep -c "GET /live/" "$OUT/mock.log" || true; }
+no_live() {
+  if [ "$(live_count)" = "$1" ]; then echo "OK   $2"
+  else echo "::error::$2 : le Direct a été lancé"; FAIL=1; fi
+}
+open_live() {
+  local before="$(live_count)"
+  key KEYCODE_TV 12
+  if [ "$(live_count)" -gt "$before" ]; then echo "OK   lancement explicite du Direct"
+  else echo "::error::La touche TV n'a pas lancé le Direct"; FAIL=1; fi
+}
+
 adb logcat -c
-adb shell am start -n $PKG/.ui.MainActivity
-sleep 45; shot 01-demarrage-tf1-mp2; step "démarrage sur la dernière chaîne (TF1, son MP2)"
+LIVE_COLD=$(live_count)
+launcher
+sleep 45; shot 01-accueil; step "démarrage sur l'Accueil"
+no_live "$LIVE_COLD" "Démarrage sans lecture automatique malgré la chaîne mémorisée"
+open_live; shot 01b-direct-tf1-mp2
 key DPAD_DOWN 15; shot 02-zap-1; step "zapping 1"
 key DPAD_DOWN 15; shot 03-zap-2; step "zapping 2"
 key DPAD_UP 10; shot 04-zap-retour; step "zapping retour"
 key DPAD_CENTER 3; shot 05-infos; key BACK 2
-# Relance : l'app doit repartir sur la dernière chaîne
-adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/.ui.MainActivity
-sleep 30; shot 06-relance; step "relance sur la dernière chaîne"
-# Retour à l'onglet Direct puis Accueil
-key BACK 4; shot 07-onglet-direct; step "onglet Direct"
-key BACK 2; key DPAD_UP 2; shot 08-barre-onglets
-for i in 1 2 3 4; do key DPAD_LEFT 1; done
+# Après avoir regardé une chaîne, une nouvelle ouverture revient à l’Accueil.
+launcher
+sleep 5; shot 06-accueil-reouvert; step "réouverture depuis le lanceur"
+WARM_LIVE=$(live_count)
+sleep 5; no_live "$WARM_LIVE" "Réouverture sans relance du Direct"
 key DPAD_DOWN 8; shot 09-accueil; step "Accueil"
 key DPAD_CENTER 8; shot 10-fiche; step "fiche film/série"
 key DPAD_CENTER 20; shot 11-lecture; step "lecture film"
@@ -84,20 +98,20 @@ PY
 }
 # Onglet Direct : → depuis la liste des chaînes ne doit pas partir sur les onglets
 adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/.ui.MainActivity; sleep 20
+launcher; sleep 20; open_live
 key BACK 3; key DPAD_RIGHT 1; key DPAD_RIGHT 2; shot 19-direct-droite; ui 19-direct-droite
 if [ "$(focus_y 19-direct-droite)" -lt 100 ]; then echo "::error::Direct : → depuis les chaînes part sur les onglets"; FAIL=1; else echo "OK   Direct : → reste dans la liste"; fi
 # La fenêtre « Quitter ? » garde le focus : ↑ et ← ne doivent pas aller sur les onglets derrière
 adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/.ui.MainActivity; sleep 20
-key BACK 3; key BACK 2; key BACK 2; shot 20-quitter; ui 20-quitter
+launcher; sleep 20
+key BACK 3; key BACK 2; shot 20-quitter; ui 20-quitter
 if grep -q "Quitter FaouziTV" "$OUT/20-quitter.xml"; then
   key DPAD_UP 1; key DPAD_UP 1; key DPAD_LEFT 1; shot 21-quitter-fleches
   key DPAD_RIGHT 1; key DPAD_CENTER 2; shot 22-annuler; ui 22-annuler
   if grep -q "Quitter FaouziTV" "$OUT/22-annuler.xml"; then echo "::error::Fenêtre Quitter : le focus est parti derrière (Annuler non atteint)"; FAIL=1
   else echo "OK   fenêtre Quitter : focus gardé, Annuler fonctionne"; fi
 else
-  echo "::warning::Fenêtre Quitter non ouverte (3 x Retour depuis le plein écran)"
+  echo "::warning::Fenêtre Quitter non ouverte (2 x Retour depuis l'Accueil)"
 fi
 step "fenêtre Quitter"
 # Accueil → fiche → Retour : on revient sur l'affiche d'où on vient
@@ -111,30 +125,19 @@ step "retour de fiche"
 # Rangée suivante : elle doit venir se placer en haut, sous la bannière (capture pour vérifier le rendu)
 key DPAD_DOWN 2; key DPAD_DOWN 2; shot 24b-accueil-rangees-bas
 
-# Plantage simulé (signal natif) pendant le démarrage sur la dernière chaîne :
-# le lancement suivant doit ouvrir l'Accueil (pas de plantage en boucle) et montrer l'écran « Oups » avec la trace
+# Redémarrage à froid après un passage par le Direct : toujours aucune lecture automatique.
 adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/.ui.MainActivity; sleep 8
-LIVE_BEFORE=$(grep -c "GET /live/" "$OUT/mock.log")
-adb shell kill -11 "$(adb shell pidof $PKG | tr -d '\r')"; sleep 4
-adb shell am start -n $PKG/.ui.MainActivity; sleep 20; shot 13-apres-plantage
-step "lancement après un plantage"
-LIVE_AFTER=$(grep -c "GET /live/" "$OUT/mock.log")
-if [ "$LIVE_AFTER" != "$LIVE_BEFORE" ]; then echo "::error::Après un plantage, l'app a relancé la chaîne (risque de plantage en boucle)"; FAIL=1; else echo "OK   pas de relance de la chaîne après un plantage"; fi
-adb shell ls $D/files/crash.txt >/dev/null 2>&1 && echo "OK   trace du plantage enregistrée" || { echo "::error::Pas de trace du plantage natif"; FAIL=1; }
-key DPAD_CENTER 3; shot 14-oups-ferme
-# Lancement normal suivant : retour sur la dernière chaîne
-adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/.ui.MainActivity; sleep 20; shot 15-relance-normale
-step "relance normale"
-[ "$(grep -c "GET /live/" "$OUT/mock.log")" != "$LIVE_AFTER" ] && echo "OK   dernière chaîne relancée" || { echo "::error::La dernière chaîne n'est pas relancée"; FAIL=1; }
+LIVE_BEFORE=$(live_count)
+launcher; sleep 20; shot 15-relance-normale
+step "relance normale sur l'Accueil"
+no_live "$LIVE_BEFORE" "Relance après avoir regardé une chaîne"
 
 adb logcat -d > "$OUT/logcat.txt"
 adb shell cat $D/files/crash.txt > "$OUT/crash.txt" 2>/dev/null || true
 adb shell ls /data/tombstones > "$OUT/tombstones.txt" 2>/dev/null || true
 for t in $(adb shell ls /data/tombstones 2>/dev/null | tr -d '\r'); do adb shell cat /data/tombstones/$t > "$OUT/$t.txt"; done
 echo "----- Plantages dans le logcat -----"
-if grep -vE "Fatal signal 11 \(SIGSEGV\), code 0" "$OUT/logcat.txt" | grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG"; then
+if grep -nE "FATAL EXCEPTION|Fatal signal|Abort message|JNI DETECTED ERROR|ANR in $PKG" "$OUT/logcat.txt"; then
   grep -nE -A40 "FATAL EXCEPTION|Abort message|JNI DETECTED ERROR" "$OUT/logcat.txt" | head -150
   FAIL=1
 fi
@@ -144,5 +147,5 @@ echo "----- Focus -----"
 grep -nE "Focus " "$OUT/logcat.txt" | head -40 || true
 echo "----- Requêtes au faux serveur -----"
 grep -vE "player_api" "$OUT/mock.log" | head -30; grep -c player_api "$OUT/mock.log"
-[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; grep -q "SIGSEGV), code 0" "$OUT/crash.txt" || FAIL=1; }
+[ -s "$OUT/crash.txt" ] && { echo "----- crash.txt -----"; cat "$OUT/crash.txt"; FAIL=1; }
 exit $FAIL
