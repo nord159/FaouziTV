@@ -4,7 +4,8 @@ on:
   push:
     branches: ['**', '!top10', '!smoke/**']
     # Le Top 10 et la doc (.md) ne changent pas l'app : pas de nouvelle version pour eux
-    paths-ignore: ['.github/workflows/top10.yml', '.github/scripts/**', '**.md']
+    # La version téléphone (phone/) a son propre workflow (phone.yml) et sa propre Release
+    paths-ignore: ['.github/workflows/top10.yml', '.github/scripts/**', '**.md', 'phone/**', '.github/workflows/phone.yml']
   workflow_dispatch:
 
 permissions:
@@ -55,7 +56,7 @@ jobs:
         run: |
           chmod +x gradlew
           # Les tests passent d'abord : un test en échec bloque l'APK et la Release
-          ./gradlew testReleaseUnitTest assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
           cp app/build/outputs/apk/release/app-release.apk FaouziTV.apk
 
       # Garde-fou : l'APK doit être signé avec LA clé de FaouziTV (empreinte du certificat depuis la v1.0.4), ou celle de la copie,

@@ -1,0 +1,91 @@
+name: Version téléphone
+
+# FaouziTV Téléphone (films, séries, direct + télécommande de la Fire TV).
+# Publiée dans sa propre Release « telephone » (pré-version) : la Release « latest » reste celle de la Fire TV,
+# que l'app TV utilise pour ses mises à jour.
+on:
+  push:
+    branches: ['main', 'claude/project-thread-8l10dw']
+    paths:
+      - 'phone/**'
+      - 'app/src/main/java/com/faouzi/tv/data/**'
+      - 'app/src/main/java/com/faouzi/tv/util/**'
+      - 'app/src/main/assets/**'
+      - 'settings.gradle.kts'
+      - '.github/workflows/phone.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Clé de signature
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          # Même clé que la version TV (jamais de nouvelle clé générée ici)
+          if [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$RUNNER_TEMP/sign"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sign/release.jks"
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/sign/release.jks" >> "$GITHUB_ENV"
+          elif [ -n "$KEYSTORE_PASSWORD" ] && [ -f signing/release.jks ]; then
+            echo "SIGNING_STORE_FILE=$PWD/signing/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::error::Clé de signature ou secret KEYSTORE_PASSWORD absent : pas de version téléphone publiée"
+            exit 1
+          fi
+
+      - name: Compiler l'APK téléphone
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: faouzitv
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :phone:assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
+          cp phone/build/outputs/apk/release/phone-release.apk FaouziTV-Telephone.apk
+
+      - name: Vérifier la clé de signature
+        run: |
+          FP=$(keytool -printcert -jarfile FaouziTV-Telephone.apk 2>/dev/null | grep -m1 'SHA256:' | awk '{print $2}')
+          EXPECTED=$(tr -d ' \r\n' < signing/release.sha256 2>/dev/null || true)
+          if [ -n "$EXPECTED" ] && [ "$FP" != "$EXPECTED" ]; then
+            echo "::error::APK signé avec une autre clé ($FP) : pas de publication"
+            exit 1
+          fi
+          echo "Clé de signature : $FP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FaouziTV-Telephone-1.0.${{ github.run_number }}
+          path: FaouziTV-Telephone.apk
+
+      - name: Publier (Release « telephone »)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: telephone
+          name: FaouziTV Téléphone 1.0.${{ github.run_number }}
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Lien direct (à ouvrir sur le téléphone) : https://github.com/${{ github.repository }}/releases/download/telephone/FaouziTV-Telephone.apk
+          files: FaouziTV-Telephone.apk
+          prerelease: true
+          make_latest: false

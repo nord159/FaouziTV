@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "FaouziTV"
 include(":app")
+// Version téléphone (+ télécommande de la Fire TV) : réutilise data/ et util/ de l'app TV sans les modifier
+include(":phone")
