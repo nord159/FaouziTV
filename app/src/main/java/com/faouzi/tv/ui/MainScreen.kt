@@ -657,6 +657,13 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
+            // Minutes restantes mises à jour toutes les 30 s
+            var tick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(Unit) { while (true) { delay(30_000); tick++ } }
+            val label = remember(tick, SleepTimer.endAt) { SleepTimer.label() }
+            SettingRow("Minuterie de mise en veille", label, Modifier.remembered(mem, "sleep")) { SleepTimer.next() }
+        }
+        item {
             var confirm by remember { mutableStateOf(false) }
             SettingRow(if (confirm) "Confirmer : effacer l'historique ?" else "Effacer l'historique de visionnage",
                 "Positions, titres vus et goûts appris (Ma liste est gardée)", Modifier.remembered(mem, "clear")) {

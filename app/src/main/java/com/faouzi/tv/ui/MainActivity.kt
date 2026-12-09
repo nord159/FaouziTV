@@ -196,6 +196,7 @@ fun AppRoot(nav: Nav) {
         if (top is Screen.Main) nav.update?.let { UpdateDialog(it, nav) }
         CrashReport()
         FennecsAlertOverlay()
+        SleepTimerOverlay()
         nav.toast?.let { msg ->
             LaunchedEffect(msg) { delay(3500); nav.toast = null }
             Box(
