@@ -657,6 +657,21 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
+            var speed by remember { mutableStateOf<String?>(null) }
+            SettingRow("Tester ma connexion", speed ?: "Mesure le débit vers ton fournisseur TV (8 secondes)", Modifier.remembered(mem, "speed")) {
+                if (speed == "Test en cours…") return@SettingRow
+                speed = "Test en cours…"
+                // Un abonnement = souvent une seule connexion à la fois : on coupe le Direct pendant le test
+                app.live.stop()
+                scope.launch {
+                    val r = com.faouzi.tv.data.SpeedTest.run(app.catalog, app.store)
+                    speed = if (r == null) "Test impossible : fournisseur injoignable" else
+                        String.format(java.util.Locale.FRANCE, "%.1f Mbit/s · réponse en %d ms · %s", r.mbps, r.firstByteMs,
+                            com.faouzi.tv.data.SpeedTest.verdict(r.mbps))
+                }
+            }
+        }
+        item {
             // Minutes restantes mises à jour toutes les 30 s
             var tick by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) { while (true) { delay(30_000); tick++ } }
