@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.Settings
@@ -102,11 +103,11 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs")
+    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs", "Docs")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
     val tabIcons = listOf(
         Icons.Outlined.Home, Icons.Outlined.Tv, Icons.Outlined.Movie, Icons.Outlined.SentimentSatisfied, Icons.Outlined.AutoAwesome,
-        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer,
+        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer, Icons.Outlined.Public,
     )
     val shortcuts = listOf(
         Shortcut(Apps.NETFLIX, "N", Color(0xFFE50914)), Shortcut(Apps.DISNEY, "D+", Color(0xFF113CCF)),
@@ -132,7 +133,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         // Barre du haut « grandes icônes » : logo, onglets, vrais logos des applis, Recherche et Réglages,
         // répartis sur toute la largeur (défilement seulement si l'écran est trop étroit)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp)) {
-            val fits = maxWidth - 100.dp >= 56.dp * (tabs.size + shortcuts.size)
+            val fits = maxWidth - 100.dp >= 54.dp * (tabs.size + shortcuts.size)
             Row(
                 Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())),
                 verticalAlignment = Alignment.CenterVertically,
@@ -151,7 +152,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = if (fits) Arrangement.SpaceEvenly else Arrangement.spacedBy(4.dp),
                 ) {
-                    val cell = Modifier.widthIn(min = 58.dp)
+                    val cell = Modifier.widthIn(min = 54.dp)
                     @Composable fun tab(i: Int) = TabItem(tabs[i], tabIcons[i], s.tab == i, cell.focusRequester(tabFrs[i]).onFocusChanged {
                         if (it.isFocused) {
                             // Le focus reste sur les onglets : le contenu ne le « vole » pas
@@ -161,7 +162,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                     })
                     // Fennecs juste après Mangas
                     for (i in listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_KIDS, Screen.TAB_MANGA,
-                        Screen.TAB_FENNECS, Screen.TAB_MYLIST, Screen.TAB_LIVE)) tab(i)
+                        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_LIVE)) tab(i)
                     BarSeparator()
                     // Netflix, Disney+, YouTube (SmartTube) et Deezer : OK = ouvrir l'appli, sans changer d'onglet
                     shortcuts.forEachIndexed { j, sc ->
@@ -187,6 +188,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_KIDS -> NetflixHome(HomeScope.KIDS, nav, mem)
                         Screen.TAB_MANGA -> NetflixHome(HomeScope.MANGA, nav, mem)
                         Screen.TAB_FENNECS -> FennecsTab(nav, mem)
+                        Screen.TAB_DOCS -> NetflixHome(HomeScope.DOCS, nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
                 }
@@ -290,7 +292,7 @@ private fun BarItem(label: String, selected: Boolean, modifier: Modifier, onClic
         Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) { visual(focused) }
         Spacer(Modifier.height(3.dp))
         Text(
-            label, fontSize = 13.sp, maxLines = 1, softWrap = false,
+            label, fontSize = 12.5.sp, maxLines = 1, softWrap = false,
             color = if (focused || selected) C.text else C.dim,
             fontWeight = if (focused || selected) FontWeight.Bold else FontWeight.Medium,
         )

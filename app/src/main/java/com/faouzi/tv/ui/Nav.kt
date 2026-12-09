@@ -27,7 +27,7 @@ sealed class Screen {
     class Onboarding : Screen()
     class Main(initialTab: Int) : Screen() {
         var tab by mutableStateOf(initialTab)
-        val tabFocus = Array(10) { FocusMemory() }
+        val tabFocus = Array(12) { FocusMemory() }
     }
     class CategoryGrid(val type: ContentType, val categoryId: String) : Screen()
     class BrowseGrid(val browse: com.faouzi.tv.data.Browse) : Screen()
@@ -58,6 +58,7 @@ sealed class Screen {
         const val TAB_SETTINGS = 8
         /** Ajouté après coup : affiché juste après Mangas dans la barre. */
         const val TAB_FENNECS = 9
+        const val TAB_DOCS = 10
     }
 }
 

@@ -28,7 +28,7 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
 
 ## Choix de NORDINE (copie nord159/FaouziTV)
 
-- Barre du haut (« grandes icônes ») : Accueil, Séries, Films, **Enfants**, **Mangas**, **Fennecs**, Ma liste, Direct, raccourcis **Netflix / Disney+ / YouTube / Deezer** (OK = lance l'appli, `ui/Apps.kt`), Recherche, Réglages.
+- Barre du haut (« grandes icônes ») : Accueil, Séries, Films, **Enfants**, **Mangas**, **Fennecs**, **Docs** (`data/DocThemes.kt`, HomeScope.DOCS), Ma liste, Direct, raccourcis **Netflix / Disney+ / YouTube / Deezer** (OK = lance l'appli, `ui/Apps.kt`), Recherche, Réglages.
 - **Enfants** : dessins animés par studio (`assets/studios.txt`, `data/Studios.kt` : titre FR / VO + année), autres dessins animés, séries animées, en famille.
 - **Mangas** : catégories manga / anime du fournisseur (+ animation asiatique), séries, films, Studio Ghibli.
   YouTube ne se lit pas dans une autre app sur TV : on lance l'app officielle, Retour ramène dans FaouziTV.

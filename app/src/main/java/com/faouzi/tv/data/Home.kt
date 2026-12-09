@@ -5,7 +5,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-enum class HomeScope { ALL, MOVIES, SERIES, KIDS, MANGA }
+enum class HomeScope { ALL, MOVIES, SERIES, KIDS, MANGA, DOCS }
 
 enum class RowKind { POSTER, TOP10, CONTINUE, BROWSE }
 
@@ -88,10 +88,16 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
             val okCat = HashMap<String, Boolean>()
             val seen = HashMap<String, VodItem>()
             val mangaCatOk = HashMap<String, Boolean>()
+            val docCatOk = HashMap<String, Boolean>()
             for (it in catalog.vodItems(type)) {
                 if (it.image == null) continue
                 if (!okCat.getOrPut(it.categoryId) { langs.contains(it.lang) && !hidden.contains("${type.key}:${it.categoryId}") }) continue
-                if (scope == HomeScope.MANGA) {
+                if (scope == HomeScope.DOCS) {
+                    // Documentaires : genre « Documentaire » ou catégorie « Docu… » du fournisseur
+                    val ok = docCatOk.getOrPut(it.categoryId) { catalog.categoryOf(it)?.name?.let { n -> DocThemes.category.containsMatchIn(n) } == true }
+                    if (!ok && "docu" !in it.genreIds) continue
+                    if (!it.latin) continue
+                } else if (scope == HomeScope.MANGA) {
                     // Mangas / animes : catégorie « Manga », « Anime »… ou dessin animé asiatique
                     val ok = mangaCatOk.getOrPut(it.categoryId) { catalog.categoryOf(it)?.name?.let { n -> mangaCat.containsMatchIn(n) } == true }
                     if (!ok && !(it.asian && "animation" in it.genreIds)) continue
@@ -179,13 +185,14 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         cache[scope]?.let { if (it.first == stamp) return it.second }
         val d = buildFresh(scope)
         cache[scope] = stamp to d
-        if (scope != HomeScope.KIDS && scope != HomeScope.MANGA) diskDir?.let { HomeDisk.save(it, scope, d) }
+        if (scope != HomeScope.KIDS && scope != HomeScope.MANGA && scope != HomeScope.DOCS) diskDir?.let { HomeDisk.save(it, scope, d) }
         return d
     }
 
     private fun buildFresh(scope: HomeScope): HomeData {
         if (scope == HomeScope.KIDS) return buildKids()
         if (scope == HomeScope.MANGA) return buildManga()
+        if (scope == HomeScope.DOCS) return buildDocs()
         val pool = pool(scope)
         val prefGenres = store.genres
         val rows = ArrayList<HomeRow>()
@@ -347,6 +354,24 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         return HomeData(bannerOf(pool), rows)
     }
 
+    /** Onglet Documentaires : doc du jour, puis une rangée par thème (Algérie & Maghreb, Histoire, Nature…). */
+    private fun buildDocs(): HomeData {
+        val pool = pool(HomeScope.DOCS)
+        val rows = ArrayList<HomeRow>()
+        continueRow(pool)?.let { rows += it }
+        DocThemes.ofTheDay(pool)?.let { rows += HomeRow("doc:jour", "📌 Le doc du jour", listOf(it)) }
+        for (t in DocThemes.themes) {
+            val items = pool.filter { DocThemes.matches(t, it) }
+            if (items.size >= 3) rows += HomeRow("doc:${t.id}", t.label, items.take(40), seeAll = Browse(t.label, HomeScope.DOCS, special = "docs:${t.id}"))
+        }
+        val series = pool.filter { it.type == ContentType.SERIES }
+        if (series.isNotEmpty()) rows += HomeRow("doc:series", "Séries documentaires", series.take(40), seeAll = Browse("Séries documentaires", HomeScope.DOCS, special = "docs:series"))
+        val best = pool.filter { it.rating >= 7.0 }.sortedByDescending { it.rating }
+        if (best.size >= 5) rows += HomeRow("doc:best", "Les mieux notés", best.take(40), seeAll = Browse("Documentaires les mieux notés", HomeScope.DOCS, special = "best"))
+        if (pool.isNotEmpty()) rows += HomeRow("doc:all", "Tous les documentaires", pool.take(40), seeAll = Browse("Tous les documentaires", HomeScope.DOCS, special = "new"))
+        return HomeData(bannerOf(pool), rows)
+    }
+
     fun similar(item: VodItem, pool: List<VodItem> = pool(if (item.type == ContentType.MOVIE) HomeScope.MOVIES else HomeScope.SERIES), limit: Int = 20): List<VodItem> =
         pool.asSequence().filter { it.norm != item.norm && it.genreIds.any { g -> g in item.genreIds } }
             .map { it to it.genreIds.count { g -> g in item.genreIds } * 3.0 + it.rating / 2 }
@@ -382,6 +407,11 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
             b.special == "kids:films" -> pool(HomeScope.KIDS).filter { it.type == ContentType.MOVIE && studioOf(it) == null && "animation" in it.genreIds }
             b.special == "kids:series" -> pool(HomeScope.KIDS).filter { it.type == ContentType.SERIES && "animation" in it.genreIds }
             b.special == "kids:famille" -> pool(HomeScope.KIDS).filter { studioOf(it) == null && "animation" !in it.genreIds }
+            b.special == "docs:series" -> pool(HomeScope.DOCS).filter { it.type == ContentType.SERIES }
+            b.special?.startsWith("docs:") == true -> {
+                val t = DocThemes.themes.firstOrNull { it.id == b.special.substringAfter(':') }
+                if (t == null) emptyList() else pool(HomeScope.DOCS).filter { DocThemes.matches(t, it) }
+            }
             b.special == "manga:films" -> pool(HomeScope.MANGA).filter { it.type == ContentType.MOVIE }
             b.special == "manga:series" -> pool(HomeScope.MANGA).filter { it.type == ContentType.SERIES }
             b.special?.startsWith("cat:") == true -> {

@@ -43,3 +43,18 @@ class StudiosTest {
         assertEquals("ghibli", s.studioOf("Le Voyage de Chihiro", 2001, true)?.id)
     }
 }
+
+class DocThemesTest {
+    private fun doc(title: String, plot: String = "") = com.faouzi.tv.data.VodItem(
+        com.faouzi.tv.data.ContentType.MOVIE, title.hashCode(), title, null, null, "1", 7.0, 0, "mp4", "Documentaire", plot, "2020",
+    )
+
+    @org.junit.Test fun themes() {
+        val t = com.faouzi.tv.data.DocThemes
+        val alg = doc("La guerre d'Algérie", "Histoire de l'indépendance")
+        assertEquals(setOf("maghreb", "histoire"), t.themesOf(alg))
+        org.junit.Assert.assertTrue("nature" in t.themesOf(doc("Les lions de la savane")))
+        org.junit.Assert.assertTrue(t.themesOf(doc("Un film quelconque")).isEmpty())
+        org.junit.Assert.assertNotNull(t.ofTheDay(listOf(alg)))
+    }
+}
