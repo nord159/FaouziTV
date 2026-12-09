@@ -66,6 +66,9 @@ class Catalog(private val context: Context, private val store: UserStore) {
         api = c?.let { XtreamApi(it) }
     }
 
+    /** Problème non bloquant du dernier rafraîchissement (films ou séries non reçus), à afficher une fois. */
+    @Volatile var refreshWarning: String? = null
+
     fun hasCache() = files.all { File(dir, "$it.json").exists() }
 
     /** Clé d'identifiant attendue dans chaque fichier (pour vérifier qu'il contient de vraies données). */
@@ -100,16 +103,33 @@ class Catalog(private val context: Context, private val store: UserStore) {
         val oldCounts = withContext(Dispatchers.Main) { files.associateWith { currentCount(it) } }
         val staged = ArrayList<Pair<File, File>>()
         try {
+            refreshWarning = null
             for (f in files) {
-                withContext(Dispatchers.Main) { onStep("Téléchargement des ${labels[f]}…") }
                 val dest = File(dir, "$f.json")
                 val tmp = File(dir, "$f.json.new")
-                a.download(f, tmp)
-                val n = a.countItems(tmp, idKeys.getValue(f))
-                CatalogGuard.reject(labels.getValue(f), n, oldCounts[f] ?: 0)?.let {
-                    throw java.io.IOException("Le fournisseur a renvoyé une $it : ancienne liste gardée")
+                // Jusqu'à 3 essais : une grosse liste (films) arrive parfois coupée en route
+                var reason: String? = null
+                for (attempt in 1..3) {
+                    withContext(Dispatchers.Main) {
+                        onStep("Téléchargement des ${labels[f]}…" + if (attempt > 1) " (essai $attempt/3)" else "")
+                    }
+                    reason = try {
+                        a.download(f, tmp)
+                        CatalogGuard.reject(labels.getValue(f), a.countItems(tmp, idKeys.getValue(f)), oldCounts[f] ?: 0)
+                    } catch (e: java.io.IOException) {
+                        if (attempt == 3) throw e
+                        e.message ?: "erreur réseau"
+                    }
+                    if (reason == null) break
+                    kotlinx.coroutines.delay(2000L * attempt)
                 }
-                staged += tmp to dest
+                if (reason == null) { staged += tmp to dest; continue }
+                // Chaînes TV illisibles : on s'arrête (rien à montrer). Films / séries : on ouvre quand même
+                // l'appli avec la liste précédente, ou sans films pour le moment, au lieu de tout bloquer.
+                if (f.startsWith("get_live") ) throw java.io.IOException("Le fournisseur a renvoyé une $reason : ancienne liste gardée")
+                tmp.delete()
+                if (!dest.exists()) dest.writeText("[]")
+                refreshWarning = "Le fournisseur n'a pas envoyé la ${reason} : nouvel essai plus tard (Réglages › Rafraîchir la liste)"
             }
             for ((tmp, dest) in staged) {
                 if (!tmp.renameTo(dest)) { dest.delete(); tmp.renameTo(dest) }

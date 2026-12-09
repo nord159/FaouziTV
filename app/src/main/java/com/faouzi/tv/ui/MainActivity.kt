@@ -265,6 +265,7 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 if (fromServer) {
                     try {
                         app.catalog.refresh { step = it }
+                        app.catalog.refreshWarning?.let { nav.toast = it; app.catalog.refreshWarning = null }
                     } catch (e: Exception) {
                         // Fournisseur injoignable : on continue avec la liste déjà enregistrée
                         if (!app.catalog.hasCache()) throw e
