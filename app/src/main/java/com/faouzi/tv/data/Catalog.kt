@@ -115,7 +115,10 @@ class Catalog(private val context: Context, private val store: UserStore) {
                     }
                     reason = try {
                         a.download(f, tmp)
-                        CatalogGuard.reject(labels.getValue(f), a.countItems(tmp, idKeys.getValue(f)), oldCounts[f] ?: 0)
+                        var n = a.countItems(tmp, idKeys.getValue(f))
+                        // Liste coupée au dernier essai : on garde tout ce qui a pu être lu plutôt que rien
+                        if (n < 0 && attempt == 3) a.countItemsPartial(tmp, idKeys.getValue(f)).let { if (it >= 50) n = it }
+                        CatalogGuard.reject(labels.getValue(f), n, oldCounts[f] ?: 0)
                     } catch (e: java.io.IOException) {
                         if (attempt == 3) throw e
                         e.message ?: "erreur réseau"

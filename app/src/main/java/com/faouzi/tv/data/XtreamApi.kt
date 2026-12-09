@@ -206,6 +206,13 @@ class XtreamApi(val creds: Credentials) {
         n
     } catch (e: Exception) { -1 }
 
+    /** Comme [countItems], mais compte ce qui a pu être lu d'une liste coupée en route. */
+    fun countItemsPartial(file: File, idKey: String): Int {
+        var n = 0
+        readArray(file) { m -> if (!m[idKey].isNullOrBlank()) n++ }
+        return n
+    }
+
     fun parseCategories(file: File, type: ContentType): List<Category> {
         val out = ArrayList<Category>()
         readArray(file) { m ->
