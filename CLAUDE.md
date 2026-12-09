@@ -36,7 +36,7 @@ Lis ce fichier en entier avant de toucher au code. Il évite de redemander à Fa
   joueurs algériens (liste + drapeau « Algeria » de la source), buts / passes en alerte à l'écran, fiche et note
   **estimée** après le match. Source gratuite ESPN (`site.api.espn.com`, sans compte). FotMob exige une signature
   secrète : ne pas la contourner. Anti-spoiler : pas d'alerte et score caché pour le match regardé (titre du guide).
-- **Aucun contenu adulte** : catégories `Tags.isAdult` et titres `Tags.isAdultTitle` retirés au chargement du catalogue (direct, films, séries, recherche).
+- **Pas de porno** (le reste, même interdit aux -16 / -18, reste) : catégories `Tags.isAdult` et titres `Tags.isAdultTitle` retirés au chargement du catalogue (direct, films, séries, recherche).
 - **Pause du direct** (plein écran) : ⏯ = pause, la suite est enregistrée en TS dans `cacheDir/timeshift.ts`
   (`player/Timeshift.kt`, max 2 Go), ⏯ = reprise en différé, ⏩ = retour au direct. Changer de chaîne = retour au direct.
 

@@ -32,19 +32,25 @@ object Tags {
 
     val defaultLangs = setOf("FR", "EN", "VOSTFR", "")
 
-    private val adult = Regex("(\\bxxx\\b|\\badult|\\bporn|\\+18\\b|\\b18\\+|for adults|pour adultes)", RegexOption.IGNORE_CASE)
+    /**
+     * Copie de NORDINE : on ne retire que la **pornographie**. Les films interdits aux moins de 16 / 18 ans
+     * (horreur, thrillers, drames…) restent dans l'appli.
+     */
+    private val porn = Regex(
+        "(\\bxxx\\b|porn|hentai|x-rated|\\bfilms? x\\b|\\bx adult|dorcel|brazzers|hustler|playboy|penthouse|redlight|vivid tv|\\berotic|\\berotique|\\bsexe? (tv|channel|hot))",
+        RegexOption.IGNORE_CASE,
+    )
+    /** Catégorie « Adultes » / « For adults » d'un fournisseur IPTV : ce sont des chaînes X. */
+    private val adultCategory = Regex("(\\badults?\\b|\\badultes?\\b|for adults|pour adultes)", RegexOption.IGNORE_CASE)
+    /** Pas du porno : « Animation adulte » (South Park), films d'horreur / thrillers interdits aux mineurs. */
+    private val notPorn = Regex("(anim|cartoon|toon|dessins?|\\bswim\\b|horreur|horror|thriller|epouvante|action|drame|drama|film|cinema|serie|series|-1[268]|interdit)", RegexOption.IGNORE_CASE)
 
-    /** Catégorie pour adultes (masquée automatiquement, réaffichable dans Réglages). */
+    /** Catégorie pornographique (retirée de l'appli). */
     fun isAdult(categoryName: String): Boolean =
-        adultStrong.containsMatchIn(categoryName) || (adult.containsMatchIn(categoryName) && !cartoon.containsMatchIn(categoryName))
+        porn.containsMatchIn(categoryName) || (adultCategory.containsMatchIn(categoryName) && !notPorn.containsMatchIn(categoryName))
 
-    /** Titre ou nom de chaîne clairement pour adultes (XXX, porn, +18…). Copie de NORDINE : retiré de l'appli. */
-    fun isAdultTitle(name: String): Boolean = adultStrong.containsMatchIn(name)
-
-    /** Toujours adulte, même dans une catégorie « animation ». */
-    private val adultStrong = Regex("(\\bxxx\\b|\\bporn|\\+18\\b|\\b18\\+)", RegexOption.IGNORE_CASE)
-    /** « Animation adulte », « Adult Swim » : South Park, Rick et Morty… ce n'est pas du contenu pour adultes. */
-    private val cartoon = Regex("(anim|cartoon|toon|dessins?|\\bswim\\b)", RegexOption.IGNORE_CASE)
+    /** Titre ou nom de chaîne pornographique (XXX, porn, Dorcel…). Un « 18+ » seul ne suffit pas. */
+    fun isAdultTitle(name: String): Boolean = porn.containsMatchIn(name)
 
     private val asian = Regex(
         "(?iu)(^|[^\\p{L}])(mangas?|animes?|anim[ée]s? japonais|japon(aise?s?)?|japan(ese)?|jap|asie|asia|asiatiques?|asian|" +

@@ -233,7 +233,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
             // Les calculs ci-dessus dépendent des catégories et des catégories masquées : s'ils changent,
             // le catalogue préparé n'est plus bon.
             fun sig(type: ContentType, typeCats: List<Category>) = buildString {
-                append(type.key); append("|v2|noadult|") // v2 : langue lue aussi dans le nom du titre
+                append(type.key); append("|v2|noporn|") // v2 : langue lue aussi dans le nom du titre
                 hiddenAll.filter { it.startsWith(type.key + ":") }.sorted().forEach { append(it); append(',') }
                 append('|')
                 typeCats.forEach { append(it.id); append('='); append(it.name); append(';') }
