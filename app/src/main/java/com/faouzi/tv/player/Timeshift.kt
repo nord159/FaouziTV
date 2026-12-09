@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  * « en différé » depuis l'instant de la pause. Une seule connexion au fournisseur à la fois.
  */
 class TimeshiftRecorder(context: Context, private val url: String) {
-    val file: File = File(context.cacheDir, "timeshift.ts")
+    val file: File = File(context.cacheDir, "timeshift-${java.util.UUID.randomUUID()}.ts")
     @Volatile var written = 0L
         private set
     /** Plus rien ne sera écrit (arrêt, fin du flux, erreur, place maximale atteinte). */
@@ -37,13 +37,13 @@ class TimeshiftRecorder(context: Context, private val url: String) {
     @Volatile private var call: okhttp3.Call? = null
 
     init {
-        file.delete()
         // Jamais plus de 2 Go, et toujours 400 Mo de libres sur l'appareil
         val free = context.cacheDir.usableSpace - 400L * 1024 * 1024
         maxBytes = free.coerceIn(0L, 2L * 1024 * 1024 * 1024)
     }
 
-    fun start() {
+    @Synchronized fun start() {
+        if (stopped || thread != null) return
         thread = Thread({ run() }, "timeshift").apply { isDaemon = true; start() }
     }
 
@@ -57,8 +57,10 @@ class TimeshiftRecorder(context: Context, private val url: String) {
             FileOutputStream(file).use { out ->
                 val buf = ByteArray(64 * 1024)
                 var attempts = 0
-                // Quelques essais : le fournisseur garde parfois l'ancienne connexion ouverte quelques secondes
-                while (!stopped && written < maxBytes && attempts < 6) {
+                // Réessayer uniquement avant le premier octet. Après une coupure, concaténer un
+                // nouveau flux TS peut casser les horodatages et figer la lecture du fichier.
+                while (!stopped && written < maxBytes && attempts < 3) {
+                    attempts++
                     try {
                         val req = Request.Builder().url(url).header("User-Agent", XtreamApi.USER_AGENT).build()
                         val c = client.newCall(req).also { call = it }
@@ -66,7 +68,6 @@ class TimeshiftRecorder(context: Context, private val url: String) {
                         c.execute().use { resp ->
                             if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
                             val input = resp.body?.byteStream() ?: throw java.io.IOException("Flux vide")
-                            attempts = 0
                             while (!stopped && written < maxBytes) {
                                 val n = input.read(buf)
                                 if (n < 0) break
@@ -74,21 +75,33 @@ class TimeshiftRecorder(context: Context, private val url: String) {
                                 written += n
                             }
                         }
-                    } catch (e: Exception) {
+                    } catch (_: java.io.IOException) {
                         if (stopped) break
-                        attempts++
-                        error = e.message
-                        Thread.sleep(1000L * attempts)
+                    } finally {
+                        call = null
                     }
+                    if (stopped || written >= maxBytes) break
+                    if (written > 0) {
+                        error = "Le flux du différé s’est interrompu."
+                        break
+                    }
+                    if (attempts < 3) Thread.sleep(1000L * attempts)
+                }
+                if (!stopped && written == 0L) {
+                    error = "La pause du direct n’est pas disponible sur ce flux."
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } catch (_: java.io.IOException) {
+            if (!stopped) error = "Impossible d’enregistrer la pause du direct."
         } finally {
             finished = true
+            if (stopped) file.delete()
         }
     }
 
-    fun stop() {
+    @Synchronized fun stop() {
         stopped = true
         finished = true
         try { call?.cancel() } catch (_: Exception) { }
