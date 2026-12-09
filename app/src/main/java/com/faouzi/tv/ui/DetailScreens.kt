@@ -57,7 +57,7 @@ import com.faouzi.tv.data.Episode
 import com.faouzi.tv.data.MovieInfo
 import com.faouzi.tv.data.SeriesInfo
 
-private val sortLabels = mapOf("recent" to "Récents", "rating" to "Note", "az" to "A-Z")
+private val sortLabels = mapOf("recent" to "Récents", "rating" to "Note", "year" to "Année", "az" to "A-Z")
 
 @Composable
 fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
@@ -72,7 +72,7 @@ fun CategoryGridScreen(s: Screen.CategoryGrid, nav: Nav) {
             Text(titres(items.size), color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
             TvButton("Tri : ${sortLabels[sort]}", {
-                sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
+                sort = when (sort) { "recent" -> "rating"; "rating" -> "year"; "year" -> "az"; else -> "recent" }
             }, Modifier.remembered(s.focus, "sort"))
         }
         LazyVerticalGrid(
@@ -114,7 +114,7 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
             if (list != null) Text(titres(list.size) + if (b.special == "mylist" && list.isNotEmpty()) "   ·   ≡ ou 🔴 pour retirer" else "", color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
             TvButton("Tri : ${sortLabels[sort]}", {
-                sort = when (sort) { "recent" -> "rating"; "rating" -> "az"; else -> "recent" }
+                sort = when (sort) { "recent" -> "rating"; "rating" -> "year"; "year" -> "az"; else -> "recent" }
             }, Modifier.remembered(mem, "sort", initial = list.isNullOrEmpty()))
         }
         when {

@@ -486,6 +486,7 @@ class Catalog(private val context: Context, private val store: UserStore) {
 
     fun sortItems(items: List<VodItem>, sort: String) = when (sort) {
         "rating" -> items.sortedByDescending { it.rating }
+        "year" -> items.sortedWith(compareByDescending<VodItem> { it.yearInt }.thenByDescending { it.rating })
         "az" -> items.sortedBy { it.norm.ifEmpty { Tags.normalize(it.name) } }
         else -> items.sortedByDescending { it.added }
     }
