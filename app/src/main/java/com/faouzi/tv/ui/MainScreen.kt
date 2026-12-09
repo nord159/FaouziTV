@@ -137,7 +137,10 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                 Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Logo(17)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Logo(17)
+                    Clock()
+                }
                 Spacer(Modifier.width(10.dp))
                 Row(
                     // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
@@ -219,6 +222,20 @@ private fun QuitDialog(onQuit: () -> Unit, onCancel: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { delay(80); try { fr.requestFocus() } catch (_: Exception) { } }
+}
+
+/** Heure (et jour) sous le logo, mise à jour chaque minute. */
+@Composable
+private fun Clock() {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(60_000L - now % 60_000L + 200)
+        }
+    }
+    val txt = remember(now) { java.text.SimpleDateFormat("EEE d · HH:mm", java.util.Locale.FRANCE).format(java.util.Date(now)) }
+    Text(txt, color = C.dim, fontSize = 12.sp, maxLines = 1)
 }
 
 private class Shortcut(val app: Apps.App, val initial: String, val color: Color)
