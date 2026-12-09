@@ -298,8 +298,19 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
             // Date de fin de l'abonnement (affichée dans Réglages)
             app.scope.launch {
                 val exp = withContext(Dispatchers.IO) { app.catalog.api?.expiry() }
-                // Date affichée dans Réglages seulement : pas d'alerte, l'abonnement est renouvelé chaque mois
-                if (exp != null && exp > 0) app.store.expiry = exp
+                if (exp != null && exp > 0) {
+                    app.store.expiry = exp
+                    // Prévenir (une fois par jour) quand l'abonnement se termine dans moins de 5 jours
+                    val left = exp * 1000 - System.currentTimeMillis()
+                    val today = (System.currentTimeMillis() / 86_400_000L).toInt()
+                    val sp = app.getSharedPreferences("alerts", android.content.Context.MODE_PRIVATE)
+                    if (left in 0 until 5 * 86_400_000L && sp.getInt("expiryWarned", -1) != today) {
+                        sp.edit().putInt("expiryWarned", today).apply()
+                        delay(12_000)
+                        val d = java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.FRANCE).format(java.util.Date(exp * 1000))
+                        nav.toast = "⚠️ Ton abonnement TV se termine $d : pense à le renouveler"
+                    }
+                }
             }
             if (!app.store.onboardingDone) {
                 nav.reset(Screen.Languages(firstRun = true))
