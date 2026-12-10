@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -125,6 +126,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     }
 
     private val recovery = LiveRecoveryMonitor()
+    private val firstPicture = LiveFirstPicture()
+    private var videoSampleReported = false
+    private val firstPictureStatus = "Le son tourne, mais aucune nouvelle image vidéo n’arrive."
     private val recoveryExhausted = "Lecture instable. Change de chaîne pour réessayer."
     private val watchdog = object : Runnable {
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -143,6 +147,19 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             val buffering = live && p.playbackState == Player.STATE_BUFFERING
             val playingVideo = live && p.isPlaying && p.videoSize.width > 0
             val counters = if (playingVideo) p.videoDecoderCounters else null
+            val rendered = counters?.renderedOutputBufferCount ?: 0
+            val readyAndPlaying = live && p.playbackState == Player.STATE_READY && p.isPlaying
+            val audioSelected = readyAndPlaying && p.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
+            val videoSelected = readyAndPlaying && p.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+            if (firstPicture.sample(now, readyAndPlaying, audioSelected, rendered)) {
+                if (status.isEmpty()) status = firstPictureStatus
+                if (!videoSampleReported) {
+                    // Pure technique : pas de média, canal, URL, nom de profil ou identifiants.
+                    android.util.Log.i("FaouziLive", "AUDIO_WITHOUT_IMAGE videoTrack=" +
+                        videoSelected + " width=" + p.videoSize.width + " rendered=" + rendered)
+                    videoSampleReported = true
+                }
+            } else if (status == firstPictureStatus) status = ""
             counters?.ensureUpdated()
             val problem = recovery.sample(now, live, buffering, playingVideo, counters,
                 counters?.renderedOutputBufferCount ?: 0)
@@ -516,6 +533,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             .build()
         status = if (retries == 0 && streaming?.id == current?.id) "" else status
         recovery.resetObservation()
+        firstPicture.reset()
+        videoSampleReported = false
         player.setMediaItem(item)
         player.prepare()
         player.playWhenReady = true

@@ -73,7 +73,10 @@ import kotlinx.coroutines.withContext
 /** Vue vidéo Media3 (sans contrôles : on gère tout au D-pad). */
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f, onSurfaceReady: (() -> Unit)? = null) {
+fun VideoSurface(
+    player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f,
+    onSurfaceReady: (() -> Unit)? = null, keepOldImageOnReset: Boolean = true,
+) {
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
@@ -91,7 +94,7 @@ fun VideoSurface(player: Player, modifier: Modifier = Modifier, subtitleScale: F
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
-                setKeepContentOnPlayerReset(true)
+                setKeepContentOnPlayerReset(keepOldImageOnReset)
                 isFocusable = false
                 isFocusableInTouchMode = false
                 descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -301,7 +304,7 @@ private fun LivePreview(focused: androidx.compose.runtime.State<LiveChannel?>, w
     }
         Column(modifier) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
-                VideoSurface(live.player, Modifier.fillMaxSize())
+                VideoSurface(live.player, Modifier.fillMaxSize(), keepOldImageOnReset = false)
                 if (live.status.isNotEmpty()) Text(live.status, color = C.text, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center).background(Color(0xAA000000)).padding(8.dp))
             }
             Spacer(Modifier.height(8.dp))
@@ -507,7 +510,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             }
             .focusable(),
     ) {
-        VideoSurface(live.player, Modifier.fillMaxSize())
+        VideoSurface(live.player, Modifier.fillMaxSize(), keepOldImageOnReset = false)
         if (live.status.isNotEmpty()) {
             Text(live.status, color = C.text, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color(0xAA000000)).padding(10.dp))
         }
