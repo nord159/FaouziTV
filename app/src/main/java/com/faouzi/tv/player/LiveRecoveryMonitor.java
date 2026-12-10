@@ -4,7 +4,8 @@ import java.util.ArrayDeque;
 
 /** Détection indépendante du matériel ; un compteur vidéo absent ou non éprouvé est indéterminé. */
 final class LiveRecoveryMonitor {
-    enum Problem { NONE, FROZEN_VIDEO, STALLED_BUFFER }
+    enum Problem { NONE, FROZEN_VIDEO, STALLED_BUFFER, STALLED_START }
+    private static final long START_MS = 12_000L;
     private static final long FREEZE_MS = 8_000L;
     private static final int MIN_STALE_SAMPLES = 3;
     private static final long BUFFER_MS = 12_000L;
@@ -77,13 +78,21 @@ final class LiveRecoveryMonitor {
             return Problem.NONE;
         }
         staleSamples++;
-        return stableSince >= 0 && staleSamples >= MIN_STALE_SAMPLES && now - videoProgressAt >= FREEZE_MS
-                ? Problem.FROZEN_VIDEO : Problem.NONE;
+        if (staleSamples < MIN_STALE_SAMPLES) return Problem.NONE;
+        if (stableSince < 0) {
+            // Le premier échantillon prouve qu’une image a été produite, mais pas la continuité.
+            return now - videoProgressAt >= START_MS ? Problem.STALLED_START : Problem.NONE;
+        }
+        return now - videoProgressAt >= FREEZE_MS ? Problem.FROZEN_VIDEO : Problem.NONE;
     }
 
     /** Récompenser seulement une vraie progression vidéo, continue et encore récente. */
     boolean hasStableVideo(long now) {
         return stableSince >= 0 && now - stableSince >= STABLE_MS && now - videoProgressAt <= FRESH_MS;
+    }
+
+    boolean hasRecentVideo(long now) {
+        return stableSince >= 0 && now - videoProgressAt <= FRESH_MS;
     }
 
     /** Une seule limite pour basculer ou remettre en route le flux. */

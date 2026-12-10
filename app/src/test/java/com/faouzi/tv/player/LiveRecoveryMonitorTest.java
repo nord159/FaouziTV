@@ -8,13 +8,15 @@ public class LiveRecoveryMonitorTest {
     private final LiveRecoveryMonitor monitor = new LiveRecoveryMonitor();
     private final Object decoder = new Object();
 
-    @Test public void absentOrOneShotCountersCannotProveAFreeze() {
+    @Test public void absentCountersCannotProveAFreezeButFirstFrameCanStall() {
         for (long t = 0; t <= 30_000; t += 1_000) {
             assertEquals(NONE, monitor.sample(t, true, false, true, null, 0));
         }
-        for (long t = 31_000; t <= 80_000; t += 1_000) {
+        for (long t = 31_000; t < 43_000; t += 1_000) {
             assertEquals(NONE, monitor.sample(t, true, false, true, decoder, 1));
         }
+        assertEquals(STALLED_START, monitor.sample(43_000, true, false, true, decoder, 1));
+        assertEquals(NONE, monitor.sample(44_000, true, false, true, decoder, 2));
     }
 
     @Test public void increasingDecoderCountKeepsPlaybackRunning() {
@@ -30,6 +32,19 @@ public class LiveRecoveryMonitorTest {
         assertEquals(NONE, monitor.sample(10_000, true, false, true, decoder, 26));
         assertEquals(FROZEN_VIDEO, monitor.sample(11_000, true, false, true, decoder, 26));
         assertEquals(NONE, monitor.sample(12_000, true, false, true, decoder, 27));
+    }
+
+    @Test public void freshVideoRequiredToClearExhaustedRecovery() {
+        monitor.sample(0, true, false, true, decoder, 10);
+        assertFalse(monitor.hasRecentVideo(0));
+        monitor.sample(1_000, true, false, true, decoder, 35);
+        assertTrue(monitor.hasRecentVideo(1_000));
+        monitor.sample(9_000, true, false, true, decoder, 35);
+        assertFalse(monitor.hasRecentVideo(9_000));
+        monitor.sample(10_000, true, false, true, decoder, 60);
+        assertTrue(monitor.hasRecentVideo(10_000));
+        monitor.sample(10_100, false, false, false, decoder, 60);
+        assertFalse(monitor.hasRecentVideo(10_100));
     }
 
     @Test public void decoderReplacementResetAndPauseDoNotCarryOldEvidence() {

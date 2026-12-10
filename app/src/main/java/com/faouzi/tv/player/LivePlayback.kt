@@ -139,7 +139,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                 wdHandler.postDelayed(this, 1000)
                 return
             }
-            val live = current != null && !paused && !inTimeshift && p.playWhenReady && p.playerError == null
+            val live = current != null && !providerDenied && !paused && !inTimeshift && p.playWhenReady && p.playerError == null
             val buffering = live && p.playbackState == Player.STATE_BUFFERING
             val playingVideo = live && p.isPlaying && p.videoSize.width > 0
             val counters = if (playingVideo) p.videoDecoderCounters else null
@@ -148,7 +148,11 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                 counters?.renderedOutputBufferCount ?: 0)
             if (problem != LiveRecoveryMonitor.Problem.NONE) {
                 val ch = streaming ?: current
-                val reason = if (problem == LiveRecoveryMonitor.Problem.FROZEN_VIDEO) "Image figée" else "Flux bloqué"
+                val reason = when (problem) {
+                    LiveRecoveryMonitor.Problem.FROZEN_VIDEO -> "Image figée"
+                    LiveRecoveryMonitor.Problem.STALLED_START -> "Image bloquée au démarrage"
+                    else -> "Flux bloqué"
+                }
                 if (ch != null && problem == LiveRecoveryMonitor.Problem.FROZEN_VIDEO &&
                     recoverInsideStableBuffer(p, ch, now)) {
                     freezes++
@@ -157,15 +161,18 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                 } else if (ch != null && recovery.takeAttempt(now)) {
                     freezes++
                     android.util.Log.i("FaouziLive", "${problem.name} : relance transport=${transportLabel(streamingFormat)}")
+                    val alternate = formatIndex + 1 < formats().size
+                    if (alternate) formatIndex++
+                    handler.removeCallbacksAndMessages(null)
                     start(ch, keepFormatIndex = true)
-                    val msg = "$reason, relance…"
+                    val msg = if (alternate) "$reason, autre format…" else "$reason, relance…"
                     status = msg
                     wdHandler.postDelayed({ if (status == msg) status = "" }, 3000)
                 } else if (ch != null && status != recoveryExhausted) {
                     status = recoveryExhausted
                     android.util.Log.i("FaouziLive", "Plafond de relances du Direct atteint")
                 }
-            } else if (status == recoveryExhausted && playingVideo) {
+            } else if (status == recoveryExhausted && recovery.hasRecentVideo(now)) {
                 status = ""
             }
             rememberIfStable(now)
@@ -184,6 +191,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
      * Le message dit ce qui se passe (« TF1 saccade : passage sur TF1 HD »).
      */
     private fun failover(reason: String, now: Long): Boolean {
+        if (providerDenied) return false
         val cur = current ?: return false
         val from = streaming ?: cur
         val next = catalog.variantsOf(cur)
@@ -319,6 +327,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private var activeFormatPreference = "auto"
     private var streamingFormat: String? = null
     private var lastError: String? = null
+    private var providerDenied = false
 
     private fun formats(): List<String> = StableLivePolicy.formats(activeFormatPreference)
     private fun transportLabel(ext: String?): String =
@@ -360,6 +369,13 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             android.util.Log.i("FaouziLive",
                 "PLAYER_ERROR transport=${transportLabel(streamingFormat)} type=${kind.name} code=${error.errorCode}")
             lastError = com.faouzi.tv.util.ProviderErrors.message(kind, http)
+            if (LiveAccessPolicy.refused(http ?: 0)) {
+                providerDenied = true
+                handler.removeCallbacksAndMessages(null)
+                recovery.resetObservation()
+                status = LiveAccessPolicy.message(http ?: 0)
+                return
+            }
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 if (recovery.takeAttempt(android.os.SystemClock.elapsedRealtime())) {
                     recovery.resetObservation()
@@ -400,13 +416,13 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     private fun scheduleRetry() {
         val ch = streaming ?: current ?: return
-        if (paused) return
+        if (paused || providerDenied) return
         retries++
         val delay = 1000L * (1 shl (retries - 1).coerceIn(0, 4))
         status = "Reconnexion du Direct…"
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
-            if (!paused && streaming?.id == ch.id && current != null) {
+            if (!paused && !providerDenied && streaming?.id == ch.id && current != null) {
                 if (recovery.takeAttempt(android.os.SystemClock.elapsedRealtime())) {
                     start(ch, keepFormatIndex = true)
                 } else {
@@ -422,7 +438,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             handler.post {
                 val ch = current ?: return@post
                 val p = _player ?: return@post
-                if (timeshift != null || paused) return@post
+                if (timeshift != null || paused || providerDenied) return@post
                 val broken = p.playerError != null || p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED || retries > 0
                 if (!broken || !recovery.takeAttempt(android.os.SystemClock.elapsedRealtime())) return@post
                 retries = 0; lastError = null
@@ -454,6 +470,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         lastPlayed = ch
         retries = 0; formatIndex = 0; lastError = null
         recovery.resetForChannel()
+        providerDenied = false
         stableLiveRequested = requested
         activeFormatPreference = preference
         localStableRetries.clear()
