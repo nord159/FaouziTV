@@ -58,7 +58,16 @@ class XtreamApi(val creds: Credentials) {
 
     private val base get() = "${creds.server}/player_api.php?username=${enc(creds.user)}&password=${enc(creds.pass)}"
 
-    fun liveUrl(id: Int, ext: String) = "${creds.server}/live/${creds.user}/${creds.pass}/$id.$ext"
+    fun liveUrl(id: Int, ext: String) = CatalogLiveEndpoint.url(creds.server, creds.user, creds.pass, id, ext)
+
+    @Volatile private var providerLiveFormats: Set<String> = emptySet()
+    fun liveFormats(preferred: List<String>): List<String> =
+        CatalogLiveEndpoint.supportedFormats(preferred, providerLiveFormats)
+
+    private fun rememberLiveFormats(user: JSONObject) {
+        val formats = user.optJSONArray("allowed_output_formats") ?: return
+        providerLiveFormats = CatalogLiveEndpoint.knownFormats((0 until formats.length()).map { formats.optString(it) })
+    }
     fun movieUrl(id: Int, ext: String) = "${creds.server}/movie/${creds.user}/${creds.pass}/$id.${ext.ifBlank { "mp4" }}"
     fun episodeUrl(id: String, ext: String) = "${creds.server}/series/${creds.user}/${creds.pass}/$id.${ext.ifBlank { "mp4" }}"
 
@@ -91,6 +100,7 @@ class XtreamApi(val creds: Credentials) {
             if (auth != "1" && auth != "true") return "Identifiant ou mot de passe incorrect"
             val status = ui.optString("status")
             if (status.isNotEmpty() && !status.equals("Active", true)) return "Compte $status"
+            rememberLiveFormats(ui)
             null
         } catch (e: Exception) {
             "Identifiant ou mot de passe incorrect"
@@ -99,7 +109,11 @@ class XtreamApi(val creds: Credentials) {
 
     /** Date d'expiration du compte (secondes), ou null. */
     fun expiry(): Long? = try {
-        JSONObject(get(base)).optJSONObject("user_info")?.opt("exp_date")?.toString()?.toLongOrNull()
+        JSONObject(get(base)).optJSONObject("user_info")?.let { user ->
+            val auth = user.opt("auth")?.toString()
+            if (auth == "1" || auth == "true") rememberLiveFormats(user)
+            user.opt("exp_date")?.toString()?.toLongOrNull()
+        }
     } catch (e: Exception) { null }
 
     fun vodInfo(id: Int): MovieInfo? {

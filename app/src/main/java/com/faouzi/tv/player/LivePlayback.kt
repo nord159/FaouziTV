@@ -346,7 +346,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private var lastError: String? = null
     private var providerDenied = false
 
-    private fun formats(): List<String> = StableLivePolicy.formats(activeFormatPreference)
+    private var activeFormats = StableLivePolicy.formats("auto")
+    private fun formats(): List<String> = activeFormats
     private fun transportLabel(ext: String?): String =
         when (ext) { "m3u8" -> "HLS"; "ts" -> "TS"; else -> "inconnu" }
 
@@ -490,6 +491,9 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         providerDenied = false
         stableLiveRequested = requested
         activeFormatPreference = preference
+        val configured = StableLivePolicy.formats(preference)
+        // Figer la liste pendant cet essai : la réponse du compte peut arriver pendant la lecture.
+        activeFormats = catalog.api?.liveFormats(configured) ?: configured
         localStableRetries.clear()
         tried.clear(); tried += ch.id
         dropped = 0; freezes = 0
@@ -509,6 +513,15 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         streaming = ch
         val api = catalog.api ?: return
         val choices = formats()
+        if (choices.isEmpty()) {
+            providerDenied = true // N’émettre aucune requête si la source ne propose pas ce format.
+            handler.removeCallbacksAndMessages(null)
+            recovery.resetObservation()
+            streamingFormat = null
+            _player?.stop()
+            status = "Ce format n’est pas proposé par la source. Choisis Auto dans les réglages."
+            return
+        }
         formatIndex = formatIndex.coerceIn(0, choices.lastIndex)
         val ext = choices[formatIndex]
         streamingFormat = ext
