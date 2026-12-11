@@ -85,8 +85,9 @@ data class SeriesInfo(
     val seasons: List<Int> get() = episodes.map { it.season }.distinct().sortedWith(compareBy({ it == 0 }, { it }))
 
     fun next(after: Episode): Episode? {
-        val i = episodes.indexOfFirst { it.id == after.id }
-        return if (i >= 0 && i + 1 < episodes.size) episodes[i + 1] else null
+        val ordered = DragonStory.orderedEpisodes(episodes)
+        val i = ordered.indexOfFirst { it.id == after.id }
+        return if (i >= 0) ordered.getOrNull(i + 1) else null
     }
 }
 

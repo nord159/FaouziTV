@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -11,6 +13,7 @@
 
     <!-- Onglet Applis : voir si l'app YouTube est installée (Android 11+) -->
     <queries>
+        <package android:name="fr.nordine.salontv" />
         <package android:name="org.smarttube.stable" />
         <package android:name="org.smarttube.beta" />
         <package android:name="com.teamsmart.videomanager.tv" />
@@ -39,6 +42,13 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FaouziTV"
         android:usesCleartextTraffic="true">
+
+        <service android:name=".data.FennecsFixtureJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <service android:name=".data.FennecsDemoJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
 
         <activity
             android:name=".ui.MainActivity"

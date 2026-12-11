@@ -87,6 +87,21 @@ object Apps {
         nav.toast = "Aucune appli ne peut ouvrir cette bande-annonce."
     }
 
+    /** Lien local : pas de boutique, téléchargement ni installation automatique. */
+    fun openSalon(context: Context, nav: Nav) {
+        try {
+            val pm = context.packageManager
+            val pkg = "fr.nordine.salontv"
+            val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                context.startActivity(intent.putExtra("fr.nordine.salontv.OPEN_GAMES", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                return
+            }
+        } catch (_: RuntimeException) { }
+        nav.toast = "Salon TV n’est pas disponible sur cette Fire Stick."
+    }
+
     fun open(context: Context, app: App, nav: Nav) {
         if (app === YOUTUBE) {
             val preferred = openSmartTube(context)

@@ -103,6 +103,7 @@ fun BrowseGridScreen(s: Screen.BrowseGrid, nav: Nav) {
 fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTitle: Boolean) {
     val app = FaouziApp.instance
     var sort by rememberSaveable { mutableStateOf("recent") }
+    val fixedOrder = b.special == "marvel" || b.special == "dragon-ball" || b.special == "one-piece"
     val rev = app.store.revision
     val items by androidx.compose.runtime.produceState<List<com.faouzi.tv.data.VodItem>?>(null, app.catalog.version, rev, sort) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.home.browse(b, sort) }
@@ -113,7 +114,14 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
             Text(if (showTitle) b.title else "", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
             if (list != null) Text(titres(list.size) + if (b.special == "mylist" && list.isNotEmpty()) "   ·   ≡ ou 🔴 pour retirer" else "", color = C.dim, fontSize = 14.sp)
             Spacer(Modifier.width(16.dp))
-            TvButton("Tri : ${sortLabels[sort]}", {
+            if (fixedOrder) {
+                val orderLabel = when (b.special) {
+                    "marvel" -> "Année de sortie · récent → ancien"
+                    "dragon-ball" -> "Histoire : Original → Kai → Daima → Super"
+                    else -> "Animée → Prises de vues réelles → Autres"
+                }
+                Text(orderLabel, color = C.dim, fontSize = 14.sp)
+            } else TvButton("Tri : ${sortLabels[sort]}", {
                 sort = when (sort) { "recent" -> "rating"; "rating" -> "year"; "year" -> "az"; else -> "recent" }
             }, Modifier.remembered(mem, "sort", initial = list.isNullOrEmpty()))
         }
@@ -124,6 +132,8 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
                 b.special?.startsWith("actor:") == true && app.store.tmdbKey.isBlank() ->
                     "Pour voir les films d'un acteur, ajoute ta clé TMDB : Réglages › Titres et résumés en français (TMDB)."
                 b.special?.startsWith("actor:") == true -> "Aucun autre film ou série de cet acteur dans ton abonnement (ou pas de connexion à TMDB)."
+                fixedOrder && !app.catalog.vodReady -> "Catalogue en cours de chargement…"
+                fixedOrder -> "Aucun titre compatible dans le catalogue et les langues actuels."
                 else -> "Rien ici pour l'instant."
             }, color = C.dim, modifier = Modifier.padding(48.dp))
             else -> {
@@ -148,7 +158,9 @@ fun BrowseGrid(b: com.faouzi.tv.data.Browse, nav: Nav, mem: FocusMemory, showTit
                             }
                         },
                         progress = app.store.progressOf(item.key)?.fraction,
-                        subtitle = if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
+                        subtitle = if (b.special == "dragon-ball") com.faouzi.tv.data.DragonStory.label(item)
+                            else if (b.special == "one-piece") com.faouzi.tv.data.OnePieceShelf.label(item)
+                            else if (app.store.hasNewEpisode(item)) "Nouvel épisode" else null,
                     )
                 }
               }
@@ -324,7 +336,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val resumeEp = i?.episodes?.firstOrNull { it.id == p?.episodeId }
-                val firstEp = i?.episodes?.firstOrNull()
+                val firstEp = i?.let { com.faouzi.tv.data.DragonStory.orderedEpisodes(it.episodes).firstOrNull() }
                 // Un seul bouton principal, toujours présent (même pendant le chargement des épisodes) :
                 // le focus y reste, et OK ne peut plus tomber par erreur sur « Ma liste »
                 val playLabel = when {
@@ -390,7 +402,7 @@ fun SeriesDetailScreen(s: Screen.SeriesDetail, nav: Nav) {
                         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             i.seasons.forEach { sn -> SeasonChip(if (sn == 0) "Épisodes spéciaux" else "Saison $sn", sn == season, Modifier.focusProperties { up = tabFr[0] }.focusRequester(seasonFr.getOrPut(sn) { androidx.compose.ui.focus.FocusRequester() }).remembered(s.focus, "s/$sn")) { season = sn } }
                         }
-                        val eps = remember(i, season) { i.episodes.filter { it.season == season }.distinctBy { it.id } }
+                        val eps = remember(i, season) { com.faouzi.tv.data.DragonStory.orderedEpisodes(i.episodes.filter { it.season == season }).distinctBy { it.id } }
                         val fr by androidx.compose.runtime.produceState(emptyMap<Int, com.faouzi.tv.data.Tmdb.Ep>(), i, season) {
                             value = app.catalog.episodesFr(i, season)
                         }

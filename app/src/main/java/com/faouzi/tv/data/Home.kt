@@ -400,6 +400,15 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
 
     /** Contenu d'un « Voir tout ». */
     fun browse(b: Browse, sort: String): List<VodItem> {
+        if (b.special == "dragon-ball" || b.special == "one-piece") {
+            val langs = store.effectiveLanguages()
+            val hidden = store.hiddenCategories
+            val visible = catalog.series.filter { it.lang in langs && "series:${it.categoryId}" !in hidden }
+            return if (b.special == "dragon-ball") DragonStory.series(visible, langs.toList())
+                else OnePieceShelf.series(visible, langs.toList())
+        }
+        // Préserver l’année calculée par la rangée Marvel dans son « Voir tout ».
+        if (b.special == "marvel" && sort == "recent") return marvelOf(b.scope)
         val items: List<VodItem> = when {
             b.special == "mylist" -> typesOf(b.scope).flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
             b.special == "new" -> pool(b.scope)

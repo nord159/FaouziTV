@@ -175,6 +175,18 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
                 }
             } else if (status == firstPictureStatus) status = ""
             counters?.ensureUpdated()
+            if (current != null) {
+                val wall = System.currentTimeMillis()
+                val guide = if (playingVideo && (counters?.renderedOutputBufferCount ?: 0) > 0) {
+                    streaming?.let { catalog.cachedEpg(it.id) }?.filter {
+                        it.start < wall + 120_000L && it.end > wall - 120_000L
+                    }?.singleOrNull()
+                } else null
+                val nonFootball = guide != null && guide.start <= wall - 120_000L &&
+                    guide.end >= wall + 120_000L &&
+                    com.faouzi.tv.data.Fennecs.knownNonFootball(guide.title, guide.description)
+                com.faouzi.tv.data.Fennecs.setDirectWatching(!nonFootball)
+            }
             val problem = recovery.sample(now, live, buffering, playingVideo, counters,
                 counters?.renderedOutputBufferCount ?: 0)
             if (problem != LiveRecoveryMonitor.Problem.NONE) {
@@ -300,6 +312,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             handler.removeCallbacksAndMessages(null)
             nativeHlsShift = true
             paused = true
+            com.faouzi.tv.data.Fennecs.setDirectWatching(true)
             pausedAt = now
             delayMs = p.currentLiveOffset.coerceAtLeast(0L)
             p.pause()
@@ -314,6 +327,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         }
         val api = catalog.api ?: return
         paused = true
+        com.faouzi.tv.data.Fennecs.setDirectWatching(true)
         pausedAt = now
         p.playWhenReady = false
         if (timeshift == null) {
@@ -524,6 +538,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {
+        com.faouzi.tv.data.Fennecs.setDirectWatching(true)
         if (inTimeshift) stopTimeshift()
         if (!keepFormatIndex) formatIndex = 0
         if (streaming?.id != ch.id) { remembered = false; rebuffers.clear() }
@@ -584,6 +599,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         recovery.resetObservation()
         _player?.stop()
         current = null; streaming = null
+        com.faouzi.tv.data.Fennecs.setDirectWatching(false)
         streamingFormat = null
         status = ""
         stableLiveStatus = null
@@ -598,5 +614,6 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         stableLiveStatus = null
         streamingFormat = null
         current = null; streaming = null
+        com.faouzi.tv.data.Fennecs.setDirectWatching(false)
     }
 }

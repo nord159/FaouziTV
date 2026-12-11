@@ -11,6 +11,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -20,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Suivi des Fennecs pendant que l'appli est ouverte : matchs du jour et de la veille des grands championnats,
  * buts / passes décisives des joueurs algériens (alerte à l'écran), fiche et note estimée après le match.
- * Pas d'alerte pour le match que l'on regarde (direct, pause ou différé) : pas de spoiler.
+ * Silence sur le Direct tant que le programme regardé n’est pas établi de façon fiable.
  */
 object Fennecs {
     /** Championnats et coupes suivis (codes ESPN). Un code inconnu est simplement ignoré. */
@@ -47,6 +49,11 @@ object Fennecs {
     /** Alerte affichée par-dessus l'appli (but / passe d'un Fennec). */
     var alert by mutableStateOf<Alert?>(null)
 
+    fun spoilerMuted(): Boolean = gate.muted()
+
+    fun knownNonFootball(title: String?, description: String?): Boolean =
+        FennecsSpoilerGate.knownNonFootball(title, description)
+
     /** Onglet Fennecs ouvert : on rafraîchit plus souvent. */
     @Volatile var tabVisible = false
 
@@ -57,6 +64,20 @@ object Fennecs {
     }
     private val summaries = ConcurrentHashMap<String, Pair<Long, FennecsData.Summary?>>()
     private val pending = ArrayDeque<Alert>()
+    private val gate = FennecsSpoilerGate()
+    private val loading = Mutex()
+
+    /** Called on the main thread by the in-app player only. Pause/delay never releases this gate. */
+    fun setDirectWatching(direct: Boolean) {
+        if (!gate.setDirect(direct)) return
+        FennecsFixtureJob.modeChanged(FaouziApp.instance, direct)
+        if (direct) {
+            FennecsDemoJob.silence(FaouziApp.instance)
+            pending.clear()
+            alert = null
+            cards = cards.map { Card(it.match, it.summary, hidden = true) }
+        }
+    }
     private var matches: List<FennecsData.Match> = emptyList()
     private var boardsAt = 0L
 
@@ -87,16 +108,6 @@ object Fennecs {
         return try { FennecsData.parseSummary(json, players) } catch (_: Exception) { null }
     }
 
-    /** Textes du programme regardé (chaîne + guide), vide si on ne regarde pas le Direct. */
-    private suspend fun watchingTexts(): List<String> {
-        val app = FaouziApp.instance
-        val ch = withContext(Dispatchers.Main) { app.live.current } ?: return emptyList()
-        val now = System.currentTimeMillis()
-        val epg = try { app.catalog.epg(ch.id) } catch (_: Exception) { emptyList() }
-        val cur = epg.filter { it.start <= now + 5 * 60_000 && it.end > now - 5 * 60_000 }
-        return listOf(ch.name) + cur.flatMap { listOf(it.title, it.description) }
-    }
-
     private fun prefs() = FaouziApp.instance.getSharedPreferences("fennecs", Context.MODE_PRIVATE)
 
     /** Boucle de suivi, tant que l'écran principal est ouvert. */
@@ -118,7 +129,10 @@ object Fennecs {
     }
 
     /** Rafraîchit tout ; vrai s'il y a un match en cours avec un Fennec. */
-    suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun refresh(): Boolean = loading.withLock { refreshInternal() }
+
+    private suspend fun refreshInternal(): Boolean = withContext(Dispatchers.IO) {
+        val batch = gate.start()
         val now = System.currentTimeMillis()
         if (now - boardsAt > 5 * 60_000L || matches.isEmpty() || matches.any { it.state == "in" }) {
             val list = loadBoards()
@@ -146,7 +160,7 @@ object Fennecs {
                 chunk.map { m -> async { summaries[m.id] = System.currentTimeMillis() to summary(m) } }.awaitAll()
             }
         }
-        val texts = watchingTexts()
+        val mutedAtSample = gate.muted()
         val seen = prefs().getStringSet("seen", emptySet())!!.toMutableSet()
         val newAlerts = ArrayList<Alert>()
         val out = ArrayList<Card>()
@@ -154,14 +168,14 @@ object Fennecs {
         for (m in matches.sortedWith(compareBy<FennecsData.Match>({ it.state != "in" }, { -it.start }))) {
             val s = summaries[m.id]?.second ?: continue
             if (s.lines.isEmpty() && s.actions.isEmpty()) continue
-            val watchingNow = texts.isNotEmpty() && FennecsData.isWatching(m, texts)
+            val watchingNow = mutedAtSample
             if (m.state == "in") anyLive = true
             for (a in s.actions) {
                 val key = "${m.id}:${a.eventId}:${a.assist}:${a.player}"
                 if (key in seen) continue
                 seen += key
-                // Pas d'alerte pour un match terminé depuis longtemps (ouverture de l'appli le lendemain)
-                val recent = m.state == "in" || now - m.start < 3 * 3600_000L
+                // A stale final or a pre-match result is informational only.
+                val recent = m.state == "in"
                 if (watchingNow || !recent) continue
                 val what = if (a.assist) "🅰️ Passe décisive de ${a.player}" else "⚽ BUT de ${a.player}${if (a.penalty) " (penalty)" else ""} !"
                 newAlerts += Alert("$what 🇩🇿", "${m.home} ${m.score} ${m.away}  ·  ${a.minute}")
@@ -169,17 +183,24 @@ object Fennecs {
             // Caché tant qu'on regarde ce match (direct, pause ou différé)
             out += Card(m, s, hidden = watchingNow)
         }
-        prefs().edit().putStringSet("seen", seen.toList().takeLast(500).toSet()).apply()
+        val activeIds = matches.filter { it.state == "in" }.map { it.id }.toSet()
+        val activeSeen = seen.filter { it.substringBefore(':') in activeIds }
+        // Never evict seen actions from an active match and then publish them as fresh.
+        val seenToSave = activeSeen + seen.toList().takeLast(500)
+        val saved = seenToSave.size <= 10_000 &&
+            prefs().edit().putStringSet("seen", seenToSave.toSet()).commit()
         withContext(Dispatchers.Main) {
-            cards = out
+            cards = if (gate.muted()) out.map { Card(it.match, it.summary, hidden = true) } else out
             updatedAt = System.currentTimeMillis()
             status = if (out.isEmpty()) "Aucun Fennec sur le terrain aujourd'hui ou hier pour le moment" else ""
-            pending.addAll(newAlerts)
-            if (alert == null) alert = pending.removeFirstOrNull()
+            if (saved && gate.complete(batch) && !FennecsFixtureJob.configured(FaouziApp.instance)) {
+                pending.addAll(newAlerts)
+                if (alert == null) alert = pending.removeFirstOrNull()
+            }
         }
         anyLive
     }
 
     /** Alerte suivante (appelé quand la précédente disparaît). */
-    fun nextAlert() { alert = pending.removeFirstOrNull() }
+    fun nextAlert() { alert = if (gate.muted()) null else pending.removeFirstOrNull() }
 }

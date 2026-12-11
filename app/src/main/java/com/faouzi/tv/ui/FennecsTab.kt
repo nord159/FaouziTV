@@ -105,6 +105,7 @@ fun FennecsAlertOverlay() {
 @Composable
 fun FennecsTab(nav: Nav, mem: FocusMemory) {
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var busy by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         Fennecs.tabVisible = true
@@ -137,6 +138,16 @@ fun FennecsTab(nav: Nav, mem: FocusMemory) {
                     }
                 }, Modifier.remembered(mem, "refresh", initial = true))
             }
+        }
+        item {
+            TvButton("Tester une notification Fire TV", {
+                com.faouzi.tv.data.FennecsDemoJob.open(ctx)
+            }, Modifier.remembered(mem, "fennecs-notif-test"))
+        }
+        item {
+            TvButton("Suivre un club / match (API-Football)", {
+                com.faouzi.tv.data.FennecsFixtureJob.open(ctx)
+            }, Modifier.remembered(mem, "fennecs-notif-live"))
         }
         if (Fennecs.status.isNotEmpty()) item {
             Text(Fennecs.status, color = C.dim, fontSize = 16.sp, modifier = Modifier.padding(vertical = 20.dp))
@@ -194,7 +205,7 @@ private fun MatchCard(card: Fennecs.Card, modifier: Modifier) {
             val other = if (l.home) m.awayScore else m.homeScore
             val rating = if (m.state == "post") FennecsData.rating(l, mine, other) else null
             val bits = buildList {
-                add(if (!l.played) "pas entré en jeu" else if (l.starter) "titulaire" else "entré en jeu")
+                add(if (!l.played) "temps de jeu non confirmé" else if (l.starter) "titulaire selon la fiche" else "a joué")
                 if (l.goals > 0) add("⚽ ${l.goals}")
                 if (l.assists > 0) add("🅰️ ${l.assists}")
                 if (l.shots > 0) add("${l.shots} tir${if (l.shots > 1) "s" else ""} (${l.shotsOnTarget} cadré${if (l.shotsOnTarget > 1) "s" else ""})")
@@ -214,7 +225,7 @@ private fun MatchCard(card: Fennecs.Card, modifier: Modifier) {
                         else -> Color(0xFFD93025)
                     }
                     Box(Modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                        Text(String.format(Locale.FRANCE, "%.1f", rating), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(String.format(Locale.FRANCE, "Est. %.1f", rating), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

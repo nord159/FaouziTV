@@ -103,11 +103,12 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs", "Docs")
+    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs", "Docs", "Dragon Ball", "Jeux", "Marvel", "One Piece")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
     val tabIcons = listOf(
         Icons.Outlined.Home, Icons.Outlined.Tv, Icons.Outlined.Movie, Icons.Outlined.SentimentSatisfied, Icons.Outlined.AutoAwesome,
-        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer, Icons.Outlined.Public,
+        Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer, Icons.Outlined.Public, Icons.Outlined.AutoAwesome,
+        Icons.Outlined.AutoAwesome, Icons.Outlined.Movie, Icons.Outlined.Tv,
     )
     val shortcuts = listOf(
         Shortcut(Apps.NETFLIX, "N", Color(0xFFE50914)), Shortcut(Apps.DISNEY, "D+", Color(0xFF113CCF)),
@@ -161,8 +162,8 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         }
                     })
                     // Fennecs juste après Mangas
-                    for (i in listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_KIDS, Screen.TAB_MANGA,
-                        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_LIVE)) tab(i)
+                    for (i in listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_MARVEL, Screen.TAB_KIDS, Screen.TAB_MANGA, Screen.TAB_DRAGON, Screen.TAB_ONE_PIECE,
+                        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_GAMES, Screen.TAB_LIVE)) tab(i)
                     BarSeparator()
                     // Netflix, Disney+, YouTube (SmartTube) et Deezer : OK = ouvrir l'appli, sans changer d'onglet
                     shortcuts.forEachIndexed { j, sc ->
@@ -189,6 +190,10 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_MANGA -> NetflixHome(HomeScope.MANGA, nav, mem)
                         Screen.TAB_FENNECS -> FennecsTab(nav, mem)
                         Screen.TAB_DOCS -> NetflixHome(HomeScope.DOCS, nav, mem)
+                        Screen.TAB_DRAGON -> BrowseGrid(Browse("Dragon Ball · L’histoire", HomeScope.SERIES, special = "dragon-ball"), nav, mem, showTitle = true)
+                        Screen.TAB_GAMES -> GamesTab(nav, mem)
+                        Screen.TAB_MARVEL -> BrowseGrid(Browse("Marvel · Films", HomeScope.MOVIES, special = "marvel"), nav, mem, showTitle = true)
+                        Screen.TAB_ONE_PIECE -> BrowseGrid(Browse("One Piece · Séries", HomeScope.SERIES, special = "one-piece"), nav, mem, showTitle = true)
                         else -> SettingsTab(nav, mem)
                     }
                 }
@@ -635,6 +640,13 @@ fun SearchTab(nav: Nav, mem: FocusMemory) {
 
 @Composable
 fun SettingsTab(nav: Nav, mem: FocusMemory) {
+    var remoteContext: android.content.Context = androidx.compose.ui.platform.LocalContext.current
+    while (remoteContext is android.content.ContextWrapper && remoteContext !is MainActivity) {
+        val next = remoteContext.baseContext
+        if (next === remoteContext) break
+        remoteContext = next
+    }
+    val remoteActivity = remoteContext as? MainActivity
     val app = FaouziApp.instance
     val scope = rememberCoroutineScope()
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
@@ -659,6 +671,11 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
                     }
                     refreshing = null
                 }
+            }
+        }
+        if (remoteActivity != null) item {
+            SettingRow("Télécommande VODTV", "Associer ou arrêter la télécommande Wi-Fi", Modifier.remembered(mem, "vod-remote")) {
+                remoteActivity.showVodRemote()
             }
         }
         item {

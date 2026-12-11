@@ -70,6 +70,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 class MainActivity : ComponentActivity() {
 
     private val nav = Nav()
+    private val vodRemote = VodRemoteUi(this, nav)
+
+    fun showVodRemote() = vodRemote.show()
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -138,11 +141,13 @@ class MainActivity : ComponentActivity() {
     // Synchro entre Fire TV : en ouvrant l'app et en la quittant (mise en veille, bouton Accueil)
     override fun onStart() {
         super.onStart()
+        vodRemote.onStart()
         val app = FaouziApp.instance
         app.scope.launch { com.faouzi.tv.data.Sync.sync(app.store) }
     }
 
     override fun onStop() {
+        vodRemote.close()
         super.onStop()
         val app = FaouziApp.instance
         app.scope.launch { com.faouzi.tv.data.Sync.sync(app.store) }
