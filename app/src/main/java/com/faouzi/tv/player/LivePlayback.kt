@@ -151,7 +151,21 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             val readyAndPlaying = live && p.playbackState == Player.STATE_READY && p.isPlaying
             val audioSelected = readyAndPlaying && p.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
             val videoSelected = readyAndPlaying && p.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
-            if (firstPicture.sample(now, readyAndPlaying, audioSelected, rendered)) {
+            val noPicture = firstPicture.sample(now, readyAndPlaying, audioSelected, rendered)
+            // Son sans aucune image en TS : peut-être un flux sans séparateur d'images (AUD).
+            // On relance une fois en découpant nous-mêmes les images.
+            if (noPicture && videoSelected && streamingFormat == "ts" && !detectAccessUnits) {
+                val ch = streaming ?: current
+                if (ch != null) {
+                    detectAccessUnits = true
+                    android.util.Log.i("FaouziLive", "AUDIO_WITHOUT_IMAGE : relance TS avec découpage des images")
+                    handler.removeCallbacksAndMessages(null)
+                    start(ch, keepFormatIndex = true)
+                    wdHandler.postDelayed(this, 1000)
+                    return
+                }
+            }
+            if (noPicture) {
                 if (status.isEmpty()) status = firstPictureStatus
                 if (!videoSampleReported) {
                     // Pure technique : pas de média, canal, URL, nom de profil ou identifiants.
@@ -308,7 +322,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
             val rec = TimeshiftRecorder(context, api.liveUrl(ch.id, "ts"))
             timeshift = rec
             delayBase = 0L
-            val source = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(GrowingFileDataSource.Factory(rec), Players.extractors())
+            val source = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(GrowingFileDataSource.Factory(rec), Players.liveExtractors(detectAccessUnits))
                 .createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(rec.file)))
             rec.start()
             p.setMediaSource(source)
@@ -345,6 +359,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private var streamingFormat: String? = null
     private var lastError: String? = null
     private var providerDenied = false
+    /** Secours seulement : découper les images du TS nous-mêmes (flux sans séparateur AUD). */
+    private var detectAccessUnits = false
 
     private var activeFormats = StableLivePolicy.formats("auto")
     private fun formats(): List<String> = activeFormats
@@ -489,6 +505,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         retries = 0; formatIndex = 0; lastError = null
         recovery.resetForChannel()
         providerDenied = false
+        detectAccessUnits = false
         stableLiveRequested = requested
         activeFormatPreference = preference
         val configured = StableLivePolicy.formats(preference)
@@ -505,6 +522,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         store.addRecentChannel(ch.id)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun start(ch: LiveChannel, keepFormatIndex: Boolean) {
         if (inTimeshift) stopTimeshift()
         if (!keepFormatIndex) formatIndex = 0
@@ -548,7 +566,14 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         recovery.resetObservation()
         firstPicture.reset()
         videoSampleReported = false
-        player.setMediaItem(item)
+        if (ext == "ts") {
+            // TS : lecteur de flux réglé pour ne pas couper chaque image en deux (voir Players.liveExtractors)
+            val source = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(
+                Players.http(), Players.liveExtractors(detectAccessUnits)).createMediaSource(item)
+            player.setMediaSource(source)
+        } else {
+            player.setMediaItem(item)
+        }
         player.prepare()
         player.playWhenReady = true
     }

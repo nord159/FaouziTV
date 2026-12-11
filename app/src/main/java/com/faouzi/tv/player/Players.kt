@@ -18,13 +18,28 @@ object Players {
         .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
         .setConstantBitrateSeekingEnabled(true)
 
+    /**
+     * Direct en TS (copie de NORDINE). Sans FLAG_DETECT_ACCESS_UNITS : les chaînes de la TNT envoient déjà un
+     * séparateur avant chaque image (AUD). Avec ce drapeau en plus, chaque image était coupée en deux morceaux :
+     * le décodeur recevait ~100 « images » par seconde au lieu de 50. La Fire TV Stick (puce MediaTek) n'en
+     * décodait plus que ~37 en 1080p : retard, puis image figée alors que le son continue.
+     * Le drapeau ne sert qu'en secours, pour un flux sans séparateur (aucune image après 12 s).
+     */
+    @OptIn(UnstableApi::class)
+    fun liveExtractors(detectAccessUnits: Boolean): DefaultExtractorsFactory = DefaultExtractorsFactory()
+        .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+            (if (detectAccessUnits) DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS else 0))
+
+    @OptIn(UnstableApi::class)
+    fun http(): DefaultHttpDataSource.Factory = DefaultHttpDataSource.Factory()
+        .setUserAgent(XtreamApi.USER_AGENT)
+        .setAllowCrossProtocolRedirects(true)
+        .setConnectTimeoutMs(15_000)
+        .setReadTimeoutMs(20_000)
+
     @OptIn(UnstableApi::class)
     fun create(context: Context, live: Boolean): ExoPlayer {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(XtreamApi.USER_AGENT)
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+        val http = http()
         val extractors = extractors()
         val loadControl = if (live) {
             // Copie de NORDINE : plus de réserve avant de lancer / relancer l'image (moins de saccades et de coupures,
