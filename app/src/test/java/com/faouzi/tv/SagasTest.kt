@@ -16,7 +16,7 @@ class SagasTest {
         assertTrue(sagas.sagas.none { it.id.contains(' ') || it.parts.isEmpty() })
         assertTrue(sagas.sagas.all { it.tab == "kids" || it.tab == "manga" })
         val db = sagas.byId("dragonball")!!
-        assertEquals(listOf("Dragon Ball", "Dragon Ball Z", "Dragon Ball Super"), db.parts.take(3).map { it.title })
+        assertEquals(listOf("Dragon Ball", "Dragon Ball Z", "Dragon Ball Daima", "Dragon Ball Super"), db.parts.take(4).map { it.title })
     }
 
     @Test fun findsPartsInOrder() {

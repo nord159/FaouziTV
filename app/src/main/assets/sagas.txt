@@ -4,10 +4,10 @@
 #dragonball|Dragon Ball|manga
 S|1986|Dragon Ball
 S|1989|Dragon Ball Z|DBZ
+S|2024|Dragon Ball Daima
 S|2015|Dragon Ball Super|DBS
 F|2018|Dragon Ball Super : Broly|Dragon Ball Super Broly|Dragon Ball Super: Broly
 F|2022|Dragon Ball Super : Super Hero|Dragon Ball Super Super Hero|Dragon Ball Super: Super Hero
-S|2024|Dragon Ball Daima
 S|1996|Dragon Ball GT|DBGT
 
 #naruto|Naruto|manga
