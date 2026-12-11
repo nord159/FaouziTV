@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 
 enum class HomeScope { ALL, MOVIES, SERIES, KIDS, MANGA, DOCS }
 
-enum class RowKind { POSTER, TOP10, CONTINUE, BROWSE }
+enum class RowKind { POSTER, TOP10, CONTINUE, BROWSE, SAGA }
 
 /** Ce qu'ouvre « Voir tout » : un genre, une sélection spéciale, ou une catégorie du fournisseur. */
 data class Browse(val title: String, val scope: HomeScope, val genre: String? = null, val special: String? = null)
@@ -36,6 +36,9 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
 
     /** Films et séries Marvel (réglé par l'application, lu dans les assets). */
     @Volatile var marvel: Marvel? = null
+
+    /** Sagas lues comme une seule grande série (réglé par l'application, lu dans les assets). */
+    @Volatile var sagas: Sagas? = null
 
     companion object {
         /** Rangées de genres, dans l'ordre d'affichage, avec le libellé façon Netflix. */
@@ -308,6 +311,57 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         }.sortedWith(compareByDescending<VodItem> { it.yearInt }.thenByDescending { it.added })
     }
 
+    /**
+     * Parties de chaque saga trouvées dans le catalogue (une version par partie, la meilleure : française d'abord),
+     * dans tes langues et hors catégories masquées. Recalculé seulement si le catalogue ou les réglages changent.
+     */
+    private fun sagaIndex(): Map<String, List<VodItem>> {
+        val all = sagas ?: return emptyMap()
+        val st = stamp()
+        sagaCache?.let { if (it.first == st) return it.second }
+        val langs = store.effectiveLanguages()
+        val hidden = store.hiddenCategories
+        val found = HashMap<String, Array<VodItem?>>()
+        for (type in listOf(ContentType.MOVIE, ContentType.SERIES)) {
+            val okCat = HashMap<String, Boolean>()
+            for (it in catalog.vodItems(type)) {
+                if (it.name.isBlank() || it.id <= 0) continue
+                if (!okCat.getOrPut(it.categoryId) { langs.contains(it.lang) && !hidden.contains("${type.key}:${it.categoryId}") }) continue
+                val (saga, idx) = all.find(type, it.title, it.yearInt) ?: continue
+                val arr = found.getOrPut(saga.id) { arrayOfNulls(saga.parts.size) }
+                val prev = arr[idx]
+                if (prev == null || better(it, prev)) arr[idx] = it
+            }
+        }
+        val result = found.mapValues { (_, arr) -> arr.filterNotNull() }
+        sagaCache = st to result
+        return result
+    }
+
+    @Volatile private var sagaCache: Pair<String, Map<String, List<VodItem>>>? = null
+
+    /** Parties (séries, films) d'une saga présentes dans le catalogue, dans l'ordre de l'histoire. */
+    fun sagaParts(id: String): List<VodItem> = sagaIndex()[id] ?: emptyList()
+
+    /** Partie qui suit [item] dans sa saga (pour enchaîner la lecture), ou null. */
+    fun sagaNext(item: VodItem): VodItem? {
+        val all = sagas ?: return null
+        val (saga, idx) = all.find(item.type, item.title, item.yearInt) ?: return null
+        val parts = sagaIndex()[saga.id] ?: return null
+        val pos = parts.indexOfFirst { p -> all.find(p.type, p.title, p.yearInt)?.second == idx }
+        return if (pos >= 0) parts.getOrNull(pos + 1) else null
+    }
+
+    /** Une rangée par saga de l'onglet : au moins deux parties trouvées (sinon c'est une série comme une autre). */
+    private fun sagaRows(tab: String): List<HomeRow> {
+        val all = sagas ?: return emptyList()
+        val idx = sagaIndex()
+        return all.sagas.filter { it.tab == tab }.mapNotNull { s ->
+            val parts = idx[s.id] ?: return@mapNotNull null
+            if (parts.size < 2) null else HomeRow("saga:${s.id}", s.label, parts, RowKind.SAGA)
+        }
+    }
+
     /** Reprises (« Continuer à regarder ») limitées aux titres de cet onglet. */
     private fun continueRow(pool: List<VodItem>): HomeRow? {
         val keys = pool.mapTo(HashSet()) { it.key }
@@ -328,6 +382,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val pool = pool(HomeScope.KIDS)
         val rows = ArrayList<HomeRow>()
         continueRow(pool)?.let { rows += it }
+        rows += sagaRows("kids")
         val byStudio = LinkedHashMap<String, MutableList<VodItem>>()
         val studioList = studios?.studios ?: emptyList()
         val matched = HashSet<String>()
@@ -358,6 +413,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val pool = pool(HomeScope.MANGA)
         val rows = ArrayList<HomeRow>()
         continueRow(pool)?.let { rows += it }
+        rows += sagaRows("manga")
         val series = pool.filter { it.type == ContentType.SERIES }
         if (series.isNotEmpty()) rows += HomeRow("m:series", "Séries mangas", series.take(40), seeAll = Browse("Séries mangas", HomeScope.MANGA, special = "manga:series"))
         val films = pool.filter { it.type == ContentType.MOVIE }

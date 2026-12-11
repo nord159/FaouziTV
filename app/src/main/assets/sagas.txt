@@ -1,0 +1,228 @@
+// Une saga = une « grande série » : les parties sont lues dans cet ordre, d'un bout à l'autre.
+// S = série, F = film. Année de sortie (sert à éviter les homonymes), puis titre français et autres titres.
+
+#dragonball|Dragon Ball|manga
+S|1986|Dragon Ball
+S|1989|Dragon Ball Z|DBZ
+S|2015|Dragon Ball Super|DBS
+F|2018|Dragon Ball Super : Broly|Dragon Ball Super Broly|Dragon Ball Super: Broly
+F|2022|Dragon Ball Super : Super Hero|Dragon Ball Super Super Hero|Dragon Ball Super: Super Hero
+S|2024|Dragon Ball Daima
+S|1996|Dragon Ball GT|DBGT
+
+#naruto|Naruto|manga
+S|2002|Naruto
+S|2007|Naruto Shippuden|Naruto Shippûden|Naruto Shippuuden|Naruto Shipuden
+S|2017|Boruto : Naruto Next Generations|Boruto: Naruto Next Generations|Boruto
+
+#onepiece|One Piece|manga
+S|1999|One Piece
+F|2009|One Piece : Strong World|One Piece Film: Strong World|One Piece Strong World
+F|2012|One Piece Z|One Piece Film: Z
+F|2016|One Piece Gold|One Piece Film: Gold
+F|2019|One Piece : Stampede|One Piece Stampede
+F|2022|One Piece Film : Red|One Piece Film Red|One Piece Red
+
+#seiya|Les Chevaliers du Zodiaque|manga
+S|1986|Les Chevaliers du Zodiaque|Saint Seiya
+S|2002|Les Chevaliers du Zodiaque : Hadès|Saint Seiya : Hadès|Saint Seiya Hades|Saint Seiya: The Hades Chapter
+S|2009|Saint Seiya : The Lost Canvas|Les Chevaliers du Zodiaque : The Lost Canvas|The Lost Canvas
+S|2012|Saint Seiya Omega|Les Chevaliers du Zodiaque Omega
+S|2015|Saint Seiya : Soul of Gold|Saint Seiya Soul of Gold
+
+#demonslayer|Demon Slayer|manga
+S|2019|Demon Slayer|Demon Slayer: Kimetsu no Yaiba|Demon Slayer : Kimetsu no Yaiba|Kimetsu no Yaiba
+F|2020|Demon Slayer : Le Train de l'infini|Demon Slayer: Mugen Train|Demon Slayer Mugen Train|Le Train de l'infini
+F|2025|Demon Slayer : La Forteresse infinie|Demon Slayer: Infinity Castle|Demon Slayer Infinity Castle
+
+#jjk|Jujutsu Kaisen|manga
+F|2021|Jujutsu Kaisen 0|Jujutsu Kaisen 0 : Le Film
+S|2020|Jujutsu Kaisen
+
+#mha|My Hero Academia|manga
+S|2016|My Hero Academia|Boku no Hero Academia
+F|2018|My Hero Academia : Two Heroes|My Hero Academia: Two Heroes
+F|2019|My Hero Academia : Heroes Rising|My Hero Academia: Heroes Rising
+F|2021|My Hero Academia : World Heroes' Mission|My Hero Academia: World Heroes Mission
+F|2024|My Hero Academia : You're Next|My Hero Academia: You're Next
+
+#snk|L'Attaque des Titans|manga
+S|2013|L'Attaque des Titans|Attack on Titan|Shingeki no Kyojin
+F|2024|L'Attaque des Titans : Le Dernier Assaut|Attack on Titan: The Last Attack
+
+#bleach|Bleach|manga
+S|2004|Bleach
+S|2022|Bleach : Thousand-Year Blood War|Bleach: Thousand-Year Blood War|Bleach TYBW
+
+#fairytail|Fairy Tail|manga
+S|2009|Fairy Tail
+S|2024|Fairy Tail : 100 Years Quest|Fairy Tail: 100 Years Quest
+
+#yugioh|Yu-Gi-Oh!|manga
+S|2000|Yu-Gi-Oh!|Yu-Gi-Oh|Yu-Gi-Oh! Duel Monsters
+S|2004|Yu-Gi-Oh! GX
+S|2008|Yu-Gi-Oh! 5D's|Yu-Gi-Oh 5Ds
+S|2011|Yu-Gi-Oh! Zexal
+S|2014|Yu-Gi-Oh! Arc-V
+S|2017|Yu-Gi-Oh! VRAINS
+
+#digimon|Digimon|manga
+S|1999|Digimon Adventure|Digimon
+S|2000|Digimon Adventure 02|Digimon 02
+S|2001|Digimon Tamers
+S|2002|Digimon Frontier
+
+#sailormoon|Sailor Moon|manga
+S|1992|Sailor Moon
+S|2014|Sailor Moon Crystal
+
+#ken|Ken le Survivant|manga
+S|1984|Ken le Survivant|Hokuto no Ken|Fist of the North Star
+S|1987|Ken le Survivant 2|Hokuto no Ken 2
+
+#cityhunter|Nicky Larson (City Hunter)|manga
+S|1987|Nicky Larson|City Hunter
+S|1988|Nicky Larson 2|City Hunter 2
+S|1989|City Hunter 3|Nicky Larson 3
+S|1991|City Hunter '91|City Hunter 91
+F|2023|City Hunter : Angel Dust|City Hunter: Angel Dust
+
+#tsubasa|Olive et Tom (Captain Tsubasa)|manga
+S|1983|Olive et Tom|Captain Tsubasa
+S|1994|Olive et Tom : Le Retour|Captain Tsubasa J
+S|2018|Captain Tsubasa (2018)|Captain Tsubasa
+
+#pokemon|Pokémon|manga
+S|1997|Pokémon|Pokemon
+S|2023|Pokémon, les horizons|Pokémon Horizons|Pokemon Horizons|Pokémon : Les Horizons
+
+#starwars|Star Wars|kids
+F|1999|Star Wars : Épisode I - La Menace fantôme|Star Wars: Episode I - The Phantom Menace|La Menace fantôme|The Phantom Menace|Star Wars 1|Star Wars Episode 1|Star Wars Épisode 1
+F|2002|Star Wars : Épisode II - L'Attaque des clones|Star Wars: Episode II - Attack of the Clones|L'Attaque des clones|Attack of the Clones|Star Wars 2|Star Wars Episode 2|Star Wars Épisode 2
+S|2008|Star Wars : The Clone Wars|Star Wars: The Clone Wars|The Clone Wars
+F|2005|Star Wars : Épisode III - La Revanche des Sith|Star Wars: Episode III - Revenge of the Sith|La Revanche des Sith|Revenge of the Sith|Star Wars 3|Star Wars Episode 3|Star Wars Épisode 3
+S|2021|Star Wars : The Bad Batch|Star Wars: The Bad Batch|The Bad Batch
+F|2018|Solo : A Star Wars Story|Solo: A Star Wars Story
+S|2022|Andor|Star Wars : Andor
+S|2014|Star Wars Rebels
+F|2016|Rogue One : A Star Wars Story|Rogue One: A Star Wars Story|Rogue One
+F|1977|Star Wars : Épisode IV - Un nouvel espoir|Star Wars: Episode IV - A New Hope|Un nouvel espoir|La Guerre des étoiles|A New Hope|Star Wars 4|Star Wars Episode 4|Star Wars Épisode 4
+F|1980|Star Wars : Épisode V - L'Empire contre-attaque|Star Wars: Episode V - The Empire Strikes Back|L'Empire contre-attaque|The Empire Strikes Back|Star Wars 5|Star Wars Episode 5|Star Wars Épisode 5
+F|1983|Star Wars : Épisode VI - Le Retour du Jedi|Star Wars: Episode VI - Return of the Jedi|Le Retour du Jedi|Return of the Jedi|Star Wars 6|Star Wars Episode 6|Star Wars Épisode 6
+S|2019|The Mandalorian|Star Wars : The Mandalorian
+S|2021|Le Livre de Boba Fett|The Book of Boba Fett
+S|2023|Ahsoka|Star Wars : Ahsoka
+S|2018|Star Wars Resistance
+F|2015|Star Wars : Épisode VII - Le Réveil de la Force|Star Wars: Episode VII - The Force Awakens|Le Réveil de la Force|The Force Awakens|Star Wars 7|Star Wars Episode 7|Star Wars Épisode 7
+F|2017|Star Wars : Épisode VIII - Les Derniers Jedi|Star Wars: Episode VIII - The Last Jedi|Les Derniers Jedi|The Last Jedi|Star Wars 8|Star Wars Episode 8|Star Wars Épisode 8
+F|2019|Star Wars : Épisode IX - L'Ascension de Skywalker|Star Wars: Episode IX - The Rise of Skywalker|L'Ascension de Skywalker|The Rise of Skywalker|Star Wars 9|Star Wars Episode 9|Star Wars Épisode 9
+
+#toystory|Toy Story|kids
+F|1995|Toy Story
+F|1999|Toy Story 2
+F|2010|Toy Story 3
+F|2019|Toy Story 4
+
+#shrek|Shrek|kids
+F|2001|Shrek
+F|2004|Shrek 2
+F|2007|Shrek le troisième|Shrek 3|Shrek the Third
+F|2010|Shrek 4 : Il était une fin|Shrek 4|Shrek Forever After|Shrek : Il était une fin
+F|2011|Le Chat potté|Puss in Boots
+F|2022|Le Chat potté 2 : La Dernière Quête|Le Chat potté 2|Puss in Boots: The Last Wish
+
+#iceage|L'Âge de glace|kids
+F|2002|L'Âge de glace|Ice Age|L'Age de glace
+F|2006|L'Âge de glace 2|Ice Age: The Meltdown|L'Age de glace 2
+F|2009|L'Âge de glace 3 : Le Temps des dinosaures|L'Âge de glace 3|Ice Age: Dawn of the Dinosaurs|L'Age de glace 3
+F|2012|L'Âge de glace 4 : La Dérive des continents|L'Âge de glace 4|Ice Age: Continental Drift|L'Age de glace 4
+F|2016|L'Âge de glace : Les Lois de l'univers|L'Âge de glace 5|Ice Age: Collision Course|L'Age de glace 5
+
+#madagascar|Madagascar|kids
+F|2005|Madagascar
+F|2008|Madagascar 2 : La Grande Évasion|Madagascar 2|Madagascar: Escape 2 Africa
+F|2012|Madagascar 3 : Bons baisers d'Europe|Madagascar 3|Madagascar 3: Europe's Most Wanted
+F|2014|Les Pingouins de Madagascar|Penguins of Madagascar
+
+#minions|Moi, moche et méchant et les Minions|kids
+F|2015|Les Minions|Minions
+F|2022|Les Minions 2 : Il était une fois Gru|Les Minions 2|Minions: The Rise of Gru
+F|2010|Moi, moche et méchant|Despicable Me|Moi moche et mechant
+F|2013|Moi, moche et méchant 2|Despicable Me 2
+F|2017|Moi, moche et méchant 3|Despicable Me 3
+F|2024|Moi, moche et méchant 4|Despicable Me 4
+
+#kungfupanda|Kung Fu Panda|kids
+F|2008|Kung Fu Panda
+F|2011|Kung Fu Panda 2
+F|2016|Kung Fu Panda 3
+F|2024|Kung Fu Panda 4
+
+#dragons|Dragons|kids
+F|2010|Dragons|How to Train Your Dragon
+F|2014|Dragons 2|How to Train Your Dragon 2
+F|2019|Dragons 3 : Le Monde caché|Dragons 3|How to Train Your Dragon: The Hidden World
+
+#cars|Cars|kids
+F|2006|Cars|Cars : Quatre roues
+F|2011|Cars 2
+F|2017|Cars 3
+
+#hoteltransylvanie|Hôtel Transylvanie|kids
+F|2012|Hôtel Transylvanie|Hotel Transylvania|Hotel Transylvanie
+F|2015|Hôtel Transylvanie 2|Hotel Transylvania 2|Hotel Transylvanie 2
+F|2018|Hôtel Transylvanie 3 : Des vacances monstrueuses|Hôtel Transylvanie 3|Hotel Transylvania 3: Summer Vacation
+F|2022|Hôtel Transylvanie : Changements monstres|Hôtel Transylvanie 4|Hotel Transylvania: Transformania
+
+#reinedesneiges|La Reine des neiges|kids
+F|2013|La Reine des neiges|Frozen
+F|2019|La Reine des neiges 2|Frozen II|Frozen 2
+
+#monstres|Monstres et Cie|kids
+F|2013|Monstres Academy|Monsters University
+F|2001|Monstres et Cie|Monstres & Cie|Monsters, Inc.
+
+#nemo|Le Monde de Nemo|kids
+F|2003|Le Monde de Nemo|Finding Nemo
+F|2016|Le Monde de Dory|Finding Dory
+
+#indestructibles|Les Indestructibles|kids
+F|2004|Les Indestructibles|The Incredibles
+F|2018|Les Indestructibles 2|Incredibles 2
+
+#roilion|Le Roi lion|kids
+F|1994|Le Roi lion|The Lion King
+F|1998|Le Roi lion 2 : L'Honneur de la tribu|Le Roi lion 2|The Lion King II: Simba's Pride
+F|2004|Le Roi lion 3 : Hakuna Matata|Le Roi lion 3|The Lion King 1½
+
+#spiderverse|Spider-Man (dessins animés)|kids
+F|2018|Spider-Man : New Generation|Spider-Man: Into the Spider-Verse
+F|2023|Spider-Man : Across the Spider-Verse|Spider-Man: Across the Spider-Verse
+
+#viceversa|Vice-Versa|kids
+F|2015|Vice-Versa|Inside Out|Vice Versa
+F|2024|Vice-Versa 2|Inside Out 2|Vice Versa 2
+
+#vaiana|Vaiana|kids
+F|2016|Vaiana, la légende du bout du monde|Vaiana|Moana
+F|2024|Vaiana 2|Moana 2
+
+#zootopie|Zootopie|kids
+F|2016|Zootopie|Zootopia
+F|2025|Zootopie 2|Zootopia 2
+
+#commedesbetes|Comme des bêtes|kids
+F|2016|Comme des bêtes|The Secret Life of Pets
+F|2019|Comme des bêtes 2|The Secret Life of Pets 2
+
+#croods|Les Croods|kids
+F|2013|Les Croods|The Croods
+F|2020|Les Croods 2 : Une nouvelle ère|Les Croods 2|The Croods: A New Age
+
+#rio|Rio|kids
+F|2011|Rio
+F|2014|Rio 2
+
+#tousenscene|Tous en scène|kids
+F|2016|Tous en scène|Sing
+F|2021|Tous en scène 2|Sing 2

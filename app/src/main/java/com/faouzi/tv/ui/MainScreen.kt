@@ -383,6 +383,7 @@ fun NetflixHome(scope: HomeScope, nav: Nav, mem: FocusMemory) {
                 when (row.kind) {
                     RowKind.BROWSE -> LanguageRow(d.langs, scope, nav, mem)
                     RowKind.TOP10 -> Top10Row(row, mem, { if (!notYet()) open(it) }, onFocused)
+                    RowKind.SAGA -> SagaRow(row, nav, mem)
                     else -> PosterRow(
                         row.title, row.items, row.id, mem,
                         onClick = { item -> if (!notYet()) row.progress[item.key]?.let { resume(item, it, nav) } ?: open(item) },

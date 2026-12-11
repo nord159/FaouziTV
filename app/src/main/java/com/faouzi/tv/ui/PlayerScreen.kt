@@ -100,6 +100,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         )
     }
     val nextEp = seriesInfo?.let { info -> episode?.let { info.next(it) } }
+    // Saga (Dragon Ball → Z → Super…) : à la fin de la dernière partie regardée, la partie suivante
+    var sagaNext by remember { mutableStateOf<Pair<PlayRequest, String>?>(null) }
 
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -271,8 +273,18 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         app.store.setSubOffset(extSubFor, subOffset)
     }
 
+    /** Fin d'une partie de saga : on enchaîne sur la partie suivante (autre série ou film), comme un épisode. */
+    fun playSagaNext() {
+        val (next, _) = sagaNext ?: return
+        val d = player.duration.takeIf { it > 0 } ?: duration
+        val cur = episode
+        if (seriesItem != null && cur != null && cur.id.isNotEmpty()) app.store.saveEpisodeProgress(seriesItem, cur, null, d, d)
+        if (!isSeries) app.catalog.movie(movieId)?.let { app.store.saveMovieProgress(it, d, d) }
+        nav.replaceTop(Screen.Player(next))
+    }
+
     fun playNext(auto: Boolean = false) {
-        val n = nextEp ?: return
+        val n = nextEp ?: return playSagaNext()
         if (auto && System.currentTimeMillis() - lastInteraction > 20 * 60_000L) autoNextCount++ else if (!auto) autoNextCount = 0
         val cur = episode
         if (seriesItem != null && cur != null) {
@@ -448,7 +460,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             ) hideControls()
             // Épisode suivant : compte à rebours dans les 20 dernières secondes
             val upcoming = seriesInfo?.let { i -> episode?.let { i.next(it) } }
-            if (upcoming != null && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
+            if ((upcoming != null || sagaNext != null) && !nextCancelled && duration > 60_000 && countdown < 0 && duration - position in 1..20_000) {
                 countdown = 10
             }
         }
@@ -465,8 +477,29 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     }
     LaunchedEffect(ended) {
         if (!ended) return@LaunchedEffect
-        if (nextEp != null && !nextCancelled) playNext(auto = true)
+        if ((nextEp != null || sagaNext != null) && !nextCancelled) playNext(auto = true)
         else { save(); nav.pop() }
+    }
+
+    // Dernier épisode de la série (ou film) d'une saga : on prépare la partie suivante
+    LaunchedEffect(episode?.id, seriesInfo != null, movieId) {
+        sagaNext = null
+        if (isSeries) {
+            val info = seriesInfo ?: return@LaunchedEffect
+            val ep = episode ?: return@LaunchedEffect
+            if (info.episodes.none { it.id == ep.id } || info.next(ep) != null) return@LaunchedEffect
+        }
+        val cur = (if (isSeries) seriesItem else app.catalog.movie(movieId)) ?: return@LaunchedEffect
+        val nxt = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            try { app.home.sagaNext(cur) } catch (_: Exception) { null }
+        } ?: return@LaunchedEffect
+        sagaNext = if (nxt.type == ContentType.MOVIE) {
+            PlayRequest(ContentType.MOVIE, nxt.id, nxt.ext, 0) to "${nxt.title} (film)"
+        } else {
+            val info = try { app.catalog.cachedSeriesInfo(nxt.id) ?: app.catalog.seriesInfoMerged(nxt.id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            val first = info?.let { sagaEpisodes(it).firstOrNull() } ?: return@LaunchedEffect
+            PlayRequest(ContentType.SERIES, nxt.id, first.ext, 0, first.id, first.season, first.episodeNum, first.title) to "${nxt.title} · ${first.label}"
+        }
     }
 
     // Générique de l'épisode (TheIntroDB) : chargé une fois par épisode
@@ -624,6 +657,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         player.setPlaybackSpeed(speed)
                     })
                     if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
+                    else if (sagaNext != null) TvButton("Suite de la saga ›", { playNext() })
                     var night by remember { mutableStateOf(app.store.nightMode) }
                     TvButton(if (night) "Mode nuit ✓" else "Mode nuit", {
                         night = !night; app.store.nightMode = night
@@ -714,12 +748,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
         }
 
-        if (countdown >= 0 && nextEp != null) {
+        val upNext = nextEp?.let { "${it.label} · ${it.title}" } ?: sagaNext?.second
+        if (countdown >= 0 && upNext != null) {
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xEE1A1A22)).padding(20.dp)
             ) {
-                Text("Épisode suivant dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("${nextEp.label} · ${nextEp.title}", color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
+                Text((if (nextEp != null) "Épisode suivant" else "Suite de la saga") + " dans $countdown s", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(upNext, color = C.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(320.dp).padding(top = 4.dp, bottom = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvButton("▶  Lire maintenant", { playNext() }, Modifier.focusRequester(nextFr), primary = true)
                     TvButton("Annuler", { nextCancelled = true; countdown = -1; hideControls() })

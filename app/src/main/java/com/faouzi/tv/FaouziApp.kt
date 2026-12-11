@@ -45,7 +45,7 @@ class FaouziApp : Application(), ImageLoaderFactory {
         }
         catalog = Catalog(this, store)
         catalog.setCredentials(store.credentials)
-        home = com.faouzi.tv.data.HomeBuilder(catalog, store).also { it.diskDir = java.io.File(filesDir, "home"); it.studios = studios; it.marvel = marvel }
+        home = com.faouzi.tv.data.HomeBuilder(catalog, store).also { it.diskDir = java.io.File(filesDir, "home"); it.studios = studios; it.marvel = marvel; it.sagas = sagas }
         live = LivePlayback(this, store, catalog)
     }
 
@@ -90,6 +90,9 @@ class FaouziApp : Application(), ImageLoaderFactory {
     }
 
     /** Dessins animés par studio (onglet Enfants), lus une fois dans les assets. */
+    val sagas: com.faouzi.tv.data.Sagas by lazy {
+        com.faouzi.tv.data.Sagas(try { assets.open("sagas.txt").bufferedReader().use { it.readText() } } catch (_: Exception) { "" })
+    }
     val marvel: com.faouzi.tv.data.Marvel by lazy {
         com.faouzi.tv.data.Marvel(try { assets.open("marvel.txt").bufferedReader().use { it.readText() } } catch (_: Exception) { "" })
     }
