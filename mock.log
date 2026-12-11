@@ -1,0 +1,77 @@
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_live_categories HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_live_streams HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_vod_categories HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_vod_streams HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_series_categories HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_series HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+06:55:31 "GET /img/s1.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s5.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s6.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s3.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s5.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s2.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m2.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/s4.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m1.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m3.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m4.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m6.jpg HTTP/1.1" 200 -
+06:55:31 "GET /img/m5.jpg HTTP/1.1" 200 -
+06:55:31 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=205 HTTP/1.1" 200 -
+06:55:39 "GET /img/m10.jpg HTTP/1.1" 200 -
+06:55:39 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=110 HTTP/1.1" 200 -
+06:55:47 "GET /img/m7.jpg HTTP/1.1" 200 -
+06:55:47 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=107 HTTP/1.1" 200 -
+06:55:55 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=103 HTTP/1.1" 200 -
+06:56:03 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+06:56:31 "GET /img/m8.jpg HTTP/1.1" 200 -
+06:56:31 "GET /img/m12.jpg HTTP/1.1" 200 -
+06:56:31 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=101 HTTP/1.1" 200 -
+06:57:04 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+06:57:05 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=104 HTTP/1.1" 200 -
+06:57:13 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=105 HTTP/1.1" 200 -
+06:57:21 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=203 HTTP/1.1" 200 -
+06:57:29 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+06:57:37 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=204 HTTP/1.1" 200 -
+06:58:04 "GET /series/u/p/9001.mp4 HTTP/1.1" 200 -
+06:58:33 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+06:58:34 "GET /img/m11.jpg HTTP/1.1" 200 -
+06:58:34 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+06:58:57 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=206 HTTP/1.1" 200 -
+06:58:58 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=110 HTTP/1.1" 200 -
+06:59:04 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+06:59:04 "GET /img/m9.jpg HTTP/1.1" 200 -
+06:59:05 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+06:59:51 "GET /series/u/p/9001.mp4 HTTP/1.1" 200 -
+06:59:51 "GET /series/u/p/9001.mp4 HTTP/1.1" 206 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54250)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+07:00:05 "GET /player_api.php?username=u&password=p&action=get_vod_info&vod_id=101 HTTP/1.1" 200 -
+07:00:09 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+07:00:10 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+07:00:22 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+07:00:23 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
+07:00:47 "GET /player_api.php?username=u&password=p HTTP/1.1" 200 -
+07:00:48 "GET /player_api.php?username=u&password=p&action=get_series_info&series_id=201 HTTP/1.1" 200 -
