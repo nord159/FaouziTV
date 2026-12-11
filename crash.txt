@@ -1,0 +1,6 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-11 06:57:54.654 I/art     (10385): Starting a blocking GC JitCodeCache
+12-11 06:57:54.654 I/art     (10385): After code cache collection, code=213KB, data=193KB
+--------- beginning of crash
+12-11 06:57:55.023 F/libc    (10385): Fatal signal 11 (SIGSEGV), code 0, fault addr 0x2931 in tid 10385 (com.faouzi.tv)
+12-11 06:57:59.187 W/art     (10586): Unexpected CPU variant for X86 using defaults: x86_64
