@@ -74,6 +74,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         dumpHeapIfAsked(intent)
+        // Une ouverture depuis le lanceur revient à l’Accueil même si la tâche existe déjà.
+        if (intent.action == android.content.Intent.ACTION_MAIN &&
+            (intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) ||
+                intent.hasCategory(android.content.Intent.CATEGORY_LEANBACK_LAUNCHER))
+        ) {
+            val app = FaouziApp.instance
+            app.pendingOpen = null
+            val top = nav.top
+            if (top != null && top !is Screen.Loading && top !is Screen.Login && app.store.onboardingDone &&
+                (top !is Screen.Main || top.tab != Screen.TAB_HOME)
+            ) {
+                app.live.stop()
+                nav.reset(Screen.Main(Screen.TAB_HOME))
+            }
+            return
+        }
         takeWatchNextLink(intent)
         // Appli déjà prête : on ouvre la fiche tout de suite (sinon l'écran de chargement s'en charge)
         val top = nav.top
@@ -145,7 +161,7 @@ class MainActivity : ComponentActivity() {
         val app = FaouziApp.instance
         if (System.currentTimeMillis() - app.store.lastRefresh < 24 * 3600_000L) return
         lifecycleScope.launch {
-            // Pas au lancement : on laisse la dernière chaîne démarrer et se stabiliser (2 min) avant de télécharger
+            // Ne pas concurrencer les premiers chargements de l’Accueil.
             delay(120_000)
             try { app.catalog.refresh() } catch (_: Exception) { }
         }
@@ -253,9 +269,6 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
     var step by remember { mutableStateOf("Chargement du catalogue…") }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
-    // Chaîne relancée au démarrage : son image s'affiche en plein écran pendant qu'on lit la liste
-    var bootCh by remember { mutableStateOf<com.faouzi.tv.data.LiveChannel?>(null) }
-    val surfaceReady = remember { kotlinx.coroutines.CompletableDeferred<Unit>() }
     LaunchedEffect(attempt) {
         error = null
         try {
@@ -274,25 +287,14 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                     }
                 } else app.catalog.load()
             } else {
-                // Ouverture rapide, comme TiviMate : la dernière chaîne démarre tout de suite (le flux se charge
-                // pendant qu'on lit la liste des chaînes), puis les chaînes, puis films et séries en arrière-plan
-                val snap = if (app.store.onboardingDone && !app.liveBootFailed && app.pendingOpen == null) app.store.lastLiveSnapshot else null
-                if (snap != null) {
-                    app.store.liveBootPending = true
-                    // L'écran vidéo d'abord, puis le flux : sinon le son arrive mais l'image reste noire
-                    bootCh = snap
-                    withTimeoutOrNull(1500) { surfaceReady.await() }
-                    app.live.play(snap)
-                }
+                // Les chaînes restent disponibles dans l’onglet Direct, sans en lancer une.
                 app.catalog.loadLive()
-                // Chaîne disparue de la liste du fournisseur : on coupe, l'Accueil s'ouvre normalement
-                if (snap != null && app.catalog.channel(snap.id) == null) { app.live.stop(); app.store.liveBootPending = false; bootCh = null }
                 val act = context as? MainActivity
                 app.scope.launch {
                     // Accueil / Films / Séries du dernier lancement : affichés tout de suite, le catalogue se lit derrière
                     try { withContext(Dispatchers.IO) { app.home.loadDisk() } } catch (_: Exception) { }
                     try { app.catalog.loadVod() } catch (_: Exception) { }
-                    // Films et Séries préparés pendant que tu regardes la TV : les onglets s'ouvrent tout de suite
+                    // Préparer Films et Séries en arrière-plan pour une ouverture plus rapide des onglets.
                     try { app.home.prewarm() } catch (_: Exception) { }
                     act?.backgroundRefreshIfOld()
                 }
@@ -323,40 +325,12 @@ fun LoadingScreen(s: Screen.Loading, nav: Nav) {
                 nav.reset(Screen.Main(Screen.TAB_HOME))
                 openPending(nav)
             } else {
-                val last = app.catalog.channel(app.store.lastLiveChannel)
-                if (last != null && !app.liveBootFailed) {
-                    // Effacé après 15 s : s'il reste au prochain lancement, ce démarrage a planté
-                    app.store.liveBootPending = true
-                    app.scope.launch { delay(15_000); app.store.liveBootPending = false }
-                    nav.reset(Screen.Main(Screen.TAB_LIVE), Screen.LiveFull(app.store.lastLiveGroup.ifBlank { "all" }))
-                } else {
-                    nav.reset(Screen.Main(Screen.TAB_HOME))
-                    if (last != null) nav.toast = "FaouziTV s'est arrêtée au dernier lancement : ta dernière chaîne n'a pas été relancée"
-                    app.liveBootFailed = false // une seule fois : le prochain lancement rouvre la chaîne
-                }
+                nav.reset(Screen.Main(Screen.TAB_HOME))
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            bootCh = null
             error = "Impossible de charger la liste : ${e.message ?: e.javaClass.simpleName}"
         }
-    }
-    val boot = bootCh
-    if (boot != null && error == null) {
-        // Comme TiviMate : l'image de la dernière chaîne tout de suite, la liste des chaînes se lit derrière
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            VideoSurface(app.live.player, Modifier.fillMaxSize(), onSurfaceReady = { surfaceReady.complete(Unit) })
-            Row(
-                Modifier.align(Alignment.TopEnd).padding(24.dp).clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xAA000000)).padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(boot.name, color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(12.dp))
-                Text("Chargement des chaînes…", color = C.dim, fontSize = 13.sp)
-            }
-        }
-        return
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Logo(40)

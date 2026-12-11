@@ -102,6 +102,11 @@ class UserStore(context: Context) {
         get() = sp.getString("format", "auto")!!
         set(v) { sp.edit().putString("format", v).apply(); changed() }
 
+    /** Mode facultatif, jamais activé par défaut au premier lancement. */
+    var stableLive: Boolean
+        get() = sp.getBoolean("stableLive90", false)
+        set(v) { sp.edit().putBoolean("stableLive90", v).apply(); changed() }
+
     // Gardés en mémoire : lus des milliers de fois pour trier le catalogue
     private var langsCache: Set<String> = sp.getStringSet("langs", null)?.toSet() ?: Tags.defaultLangs
     private var genresCache: Set<String> = sp.getStringSet("genres", emptySet())!!.toSet()
