@@ -1,0 +1,47 @@
+FaouziTV 1.0.99999 — arrêt au démarrage du Direct
+12-11 06:58:03.038 D/SoftwareRenderer(12653): setting dataspace on output surface to #104
+12-11 06:58:04.916 D/ProfileInstaller(12653): Skipping profile installation for com.faouzi.tv
+--------- beginning of crash
+12-11 06:58:07.388 F/libc    (12653): Fatal signal 11 (SIGSEGV), code 0 (SI_USER) in tid 12653 (com.faouzi.tv), pid 12653 (com.faouzi.tv)
+12-11 06:58:07.542 I/crash_dump64(12895): obtaining output fd from tombstoned, type: kDebuggerdTombstone
+12-11 06:58:07.583 I/crash_dump64(12895): performing dump of process 12653 (target tid = 12653)
+12-11 06:58:07.587 F/DEBUG   (12895): *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-11 06:58:07.587 F/DEBUG   (12895): Build fingerprint: 'google/sdk_gphone_x86_64/generic_x86_64:9/PSR1.180720.122/6736742:userdebug/dev-keys'
+12-11 06:58:07.587 F/DEBUG   (12895): Revision: '0'
+12-11 06:58:07.587 F/DEBUG   (12895): ABI: 'x86_64'
+12-11 06:58:07.587 F/DEBUG   (12895): pid: 12653, tid: 12653, name: com.faouzi.tv  >>> com.faouzi.tv <<<
+12-11 06:58:07.587 F/DEBUG   (12895): signal 11 (SIGSEGV), code 0 (SI_USER), fault addr --------
+12-11 06:58:07.587 F/DEBUG   (12895):     rax fffffffffffffffc  rbx 00000000000003cb  rcx 0000711e706801da  rdx 0000000000000010
+12-11 06:58:07.587 F/DEBUG   (12895):     r8  0000000000000000  r9  0000000000000008  r10 00000000000003cb  r11 0000000000000246
+12-11 06:58:07.588 F/DEBUG   (12895):     r12 0000000000000000  r13 000000007fffffff  r14 0000711def4e6820  r15 0000000000000000
+12-11 06:58:07.588 F/DEBUG   (12895):     rdi 000000000000001f  rsi 00007ffff77c2310
+12-11 06:58:07.588 F/DEBUG   (12895):     rbp 00000000000003cb  rsp 00007ffff77c22b8  rip 0000711e706801da
+12-11 06:58:07.719 F/DEBUG   (12895): 
+12-11 06:58:07.719 F/DEBUG   (12895): backtrace:
+12-11 06:58:07.719 F/DEBUG   (12895):     #00 pc 000000000007e1da  /system/lib64/libc.so (__epoll_pwait+10)
+12-11 06:58:07.719 F/DEBUG   (12895):     #01 pc 0000000000013d12  /system/lib64/libutils.so (android::Looper::pollInner(int)+162)
+12-11 06:58:07.719 F/DEBUG   (12895):     #02 pc 0000000000013bc9  /system/lib64/libutils.so (android::Looper::pollOnce(int, int*, int*, void**)+41)
+12-11 06:58:07.719 F/DEBUG   (12895):     #03 pc 000000000011cec5  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce(_JNIEnv*, _jobject*, long, int)+37)
+12-11 06:58:07.719 F/DEBUG   (12895):     #04 pc 00000000003dce2b  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.media.MediaExtractor.seekTo [DEDUPED]+187)
+12-11 06:58:07.719 F/DEBUG   (12895):     #05 pc 0000000000ac201c  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.os.MessageQueue.next+220)
+12-11 06:58:07.719 F/DEBUG   (12895):     #06 pc 0000000000abf866  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.os.Looper.loop+518)
+12-11 06:58:07.720 F/DEBUG   (12895):     #07 pc 00000000008921f7  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (android.app.ActivityThread.main+583)
+12-11 06:58:07.720 F/DEBUG   (12895):     #08 pc 00000000005c3c16  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-11 06:58:07.720 F/DEBUG   (12895):     #09 pc 00000000000cf483  /system/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+243)
+12-11 06:58:07.720 F/DEBUG   (12895):     #10 pc 00000000004b7389  /system/lib64/libart.so (art::(anonymous namespace)::InvokeWithArgArray(art::ScopedObjectAccessAlreadyRunnable const&, art::ArtMethod*, art::(anonymous namespace)::ArgArray*, art::JValue*, char const*)+89)
+12-11 06:58:07.720 F/DEBUG   (12895):     #11 pc 00000000004b9167  /system/lib64/libart.so (art::InvokeMethod(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jobject*, _jobject*, unsigned long)+1447)
+12-11 06:58:07.720 F/DEBUG   (12895):     #12 pc 0000000000433708  /system/lib64/libart.so (art::Method_invoke(_JNIEnv*, _jobject*, _jobject*, _jobjectArray*)+56)
+12-11 06:58:07.720 F/DEBUG   (12895):     #13 pc 000000000011c623  /system/framework/x86_64/boot.oat (offset 0x110000) (java.lang.Class.getDeclaredMethodInternal [DEDUPED]+227)
+12-11 06:58:07.720 F/DEBUG   (12895):     #14 pc 0000000000bfd88d  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run+141)
+12-11 06:58:07.720 F/DEBUG   (12895):     #15 pc 0000000000c04b24  /system/framework/x86_64/boot-framework.oat (offset 0x3c3000) (com.android.internal.os.ZygoteInit.main+2804)
+12-11 06:58:07.720 F/DEBUG   (12895):     #16 pc 00000000005c3c16  /system/lib64/libart.so (art_quick_invoke_static_stub+806)
+12-11 06:58:07.720 F/DEBUG   (12895):     #17 pc 00000000000cf483  /system/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+243)
+12-11 06:58:07.720 F/DEBUG   (12895):     #18 pc 00000000004b7389  /system/lib64/libart.so (art::(anonymous namespace)::InvokeWithArgArray(art::ScopedObjectAccessAlreadyRunnable const&, art::ArtMethod*, art::(anonymous namespace)::ArgArray*, art::JValue*, char const*)+89)
+12-11 06:58:07.720 F/DEBUG   (12895):     #19 pc 00000000004b6f52  /system/lib64/libart.so (art::InvokeWithVarArgs(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, __va_list_tag*)+434)
+12-11 06:58:07.720 F/DEBUG   (12895):     #20 pc 00000000003a0ab7  /system/lib64/libart.so (art::JNI::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, __va_list_tag*)+791)
+12-11 06:58:07.720 F/DEBUG   (12895):     #21 pc 00000000000b2099  /system/lib64/libandroid_runtime.so (_JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+153)
+12-11 06:58:07.720 F/DEBUG   (12895):     #22 pc 00000000000b5260  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+736)
+12-11 06:58:07.720 F/DEBUG   (12895):     #23 pc 00000000000021fd  /system/bin/app_process64 (main+1357)
+12-11 06:58:07.720 F/DEBUG   (12895):     #24 pc 00000000000c278c  /system/lib64/libc.so (__libc_init+92)
+12-11 06:58:08.049 I/com.faouzi.tv(12653): Background concurrent copying GC freed 119687(5MB) AllocSpace objects, 0(0B) LOS objects, 30% free, 13MB/19MB, paused 7.824ms total 504.507ms
+12-11 06:58:37.111 W/com.faouzi.tv(13090): Unexpected CPU variant for X86 using defaults: x86_64
