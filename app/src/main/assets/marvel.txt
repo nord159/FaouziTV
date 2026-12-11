@@ -1,0 +1,111 @@
+#marvel|Marvel
+2008|Iron Man
+2008|L'Incroyable Hulk|The Incredible Hulk
+2010|Iron Man 2
+2011|Thor
+2011|Captain America : First Avenger|Captain America: The First Avenger|Captain America First Avenger
+2012|Avengers|The Avengers|Marvel's The Avengers|Marvel Avengers
+2013|Iron Man 3
+2013|Thor : Le Monde des ténèbres|Thor: The Dark World|Thor 2
+2014|Captain America : Le Soldat de l'hiver|Captain America: The Winter Soldier|Captain America 2
+2014|Les Gardiens de la Galaxie|Guardians of the Galaxy
+2015|Avengers : L'Ère d'Ultron|Avengers: Age of Ultron|Avengers 2
+2015|Ant-Man
+2016|Captain America : Civil War|Captain America: Civil War|Captain America 3
+2016|Doctor Strange
+2017|Les Gardiens de la Galaxie Vol. 2|Les Gardiens de la Galaxie 2|Guardians of the Galaxy Vol. 2|Guardians of the Galaxy 2
+2017|Spider-Man : Homecoming|Spider-Man: Homecoming
+2017|Thor : Ragnarok|Thor: Ragnarok|Thor 3
+2018|Black Panther
+2018|Avengers : Infinity War|Avengers: Infinity War|Avengers 3
+2018|Ant-Man et la Guêpe|Ant-Man and the Wasp|Ant-Man 2
+2019|Captain Marvel
+2019|Avengers : Endgame|Avengers: Endgame|Avengers 4
+2019|Spider-Man : Far From Home|Spider-Man: Far From Home
+2021|Black Widow
+2021|Shang-Chi et la Légende des Dix Anneaux|Shang-Chi and the Legend of the Ten Rings|Shang-Chi
+2021|Les Éternels|Eternals|The Eternals
+2021|Spider-Man : No Way Home|Spider-Man: No Way Home
+2022|Doctor Strange in the Multiverse of Madness|Doctor Strange 2
+2022|Thor : Love and Thunder|Thor: Love and Thunder|Thor 4
+2022|Black Panther : Wakanda Forever|Black Panther: Wakanda Forever|Black Panther 2
+2023|Ant-Man et la Guêpe : Quantumania|Ant-Man and the Wasp: Quantumania|Ant-Man 3
+2023|Les Gardiens de la Galaxie Vol. 3|Les Gardiens de la Galaxie 3|Guardians of the Galaxy Vol. 3|Guardians of the Galaxy 3
+2023|The Marvels|Captain Marvel 2
+2024|Deadpool & Wolverine|Deadpool et Wolverine|Deadpool 3
+2025|Captain America : Brave New World|Captain America: Brave New World|Captain America 4
+2025|Thunderbolts*|Thunderbolts|The New Avengers
+2025|Les 4 Fantastiques : Premiers pas|Les Quatre Fantastiques : Premiers pas|The Fantastic Four: First Steps|Fantastic Four: First Steps
+2026|Avengers : Doomsday|Avengers: Doomsday
+2026|Spider-Man : Brand New Day|Spider-Man: Brand New Day
+1998|Blade
+2002|Blade II|Blade 2
+2004|Blade : Trinity|Blade: Trinity|Blade 3
+2000|X-Men
+2003|X-Men 2|X2|X2: X-Men United
+2006|X-Men : L'Affrontement final|X-Men: The Last Stand|X-Men 3
+2009|X-Men Origins : Wolverine|X-Men Origins: Wolverine|Wolverine
+2011|X-Men : Le Commencement|X-Men: First Class
+2013|Wolverine : Le Combat de l'immortel|The Wolverine
+2014|X-Men : Days of Future Past|X-Men: Days of Future Past
+2016|X-Men : Apocalypse|X-Men: Apocalypse
+2016|Deadpool
+2017|Logan
+2018|Deadpool 2
+2019|X-Men : Dark Phoenix|Dark Phoenix|X-Men: Dark Phoenix
+2020|Les Nouveaux Mutants|The New Mutants
+2005|Les 4 Fantastiques|Les Quatre Fantastiques|Fantastic Four|Fantastic 4
+2007|Les 4 Fantastiques et le Surfer d'argent|Fantastic Four: Rise of the Silver Surfer|Les 4 Fantastiques 2
+2015|Les 4 Fantastiques|Les Quatre Fantastiques|Fantastic Four|Fantastic 4|Fant4stic
+2003|Daredevil
+2005|Elektra
+2003|Hulk
+2004|The Punisher|Punisher
+2008|Punisher : Zone de guerre|Punisher: War Zone
+2007|Ghost Rider
+2012|Ghost Rider : L'Esprit de vengeance|Ghost Rider: Spirit of Vengeance|Ghost Rider 2
+2002|Spider-Man
+2004|Spider-Man 2
+2007|Spider-Man 3
+2012|The Amazing Spider-Man
+2014|The Amazing Spider-Man : Le Destin d'un héros|The Amazing Spider-Man 2|The Amazing Spider-Man 2: Le destin d'un héros
+2018|Spider-Man : New Generation|Spider-Man: Into the Spider-Verse
+2023|Spider-Man : Across the Spider-Verse|Spider-Man: Across the Spider-Verse
+2018|Venom
+2021|Venom : Let There Be Carnage|Venom: Let There Be Carnage|Venom 2
+2024|Venom : The Last Dance|Venom: The Last Dance|Venom 3
+2022|Morbius
+2024|Madame Web
+2024|Kraven the Hunter|Kraven
+2014|Les Nouveaux Héros|Big Hero 6
+2013|Marvel : Les Agents du S.H.I.E.L.D.|Agents of S.H.I.E.L.D.|Marvel's Agents of S.H.I.E.L.D.|Les Agents du S.H.I.E.L.D.
+2015|Agent Carter|Marvel's Agent Carter
+2015|Marvel's Daredevil|Daredevil
+2015|Jessica Jones|Marvel's Jessica Jones
+2016|Luke Cage|Marvel's Luke Cage
+2017|Iron Fist|Marvel's Iron Fist
+2017|The Defenders|Marvel's The Defenders
+2017|The Punisher|Marvel's The Punisher
+2017|Inhumans|Marvel's Inhumans
+2017|Runaways|Marvel's Runaways
+2017|Legion
+2017|The Gifted
+2018|Cloak & Dagger|Marvel's Cloak & Dagger
+2020|Helstrom
+2021|WandaVision
+2021|Falcon et le Soldat de l'Hiver|The Falcon and the Winter Soldier|Falcon and the Winter Soldier
+2021|Loki
+2021|What If...?|What If
+2021|Hawkeye
+2022|Moon Knight
+2022|Miss Marvel|Ms. Marvel
+2022|She-Hulk : Avocate|She-Hulk: Attorney at Law|She-Hulk
+2023|Secret Invasion
+2024|Echo
+2024|X-Men '97|X-Men 97
+2024|Agatha All Along|Agatha
+2025|Votre fidèle serviteur Spider-Man|Your Friendly Neighborhood Spider-Man
+2025|Daredevil : Born Again|Daredevil: Born Again
+2025|Ironheart
+2025|Marvel Zombies
+2026|Wonder Man

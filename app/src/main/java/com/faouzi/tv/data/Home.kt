@@ -34,6 +34,9 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
     /** Dessins animés par studio (réglé par l'application, lu dans les assets). */
     @Volatile var studios: Studios? = null
 
+    /** Films et séries Marvel (réglé par l'application, lu dans les assets). */
+    @Volatile var marvel: Marvel? = null
+
     companion object {
         /** Rangées de genres, dans l'ordre d'affichage, avec le libellé façon Netflix. */
         val genreRows = listOf(
@@ -240,6 +243,10 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val news = pool.take(30) // pool déjà trié du plus récent au plus ancien
         rows += HomeRow("new", "Nouveautés", news, seeAll = Browse("Nouveautés", scope, special = "new"))
 
+        // 4 bis. Marvel : tous les films et séries Marvel du catalogue (du plus récent au plus ancien)
+        val marvelItems = marvelOf(scope)
+        if (marvelItems.size >= 3) rows += HomeRow("marvel", "Marvel", marvelItems.take(40), seeAll = Browse("Marvel", scope, special = "marvel"))
+
         // 5. Pour toi
         if (store.hasTasteSignal()) {
             val rnd = Random(seed)
@@ -285,6 +292,20 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val langs = if (scope == HomeScope.KIDS || scope == HomeScope.MANGA) emptyList() else
             allOf(scope).groupingBy { it.lang }.eachCount().entries.sortedByDescending { it.value }.map { it.key to it.value }
         return HomeData(banner, rows, langs)
+    }
+
+    /**
+     * Titres Marvel de l'onglet, du plus récent au plus ancien. Viennent de [pool] : une seule version par titre
+     * (la meilleure, en français d'abord), avec affiche, dans tes langues, hors catégories masquées.
+     */
+    fun marvelOf(scope: HomeScope): List<VodItem> {
+        val m = marvel ?: return emptyList()
+        val catName = HashMap<String, String?>()
+        return pool(scope).filter {
+            if (it.name.isBlank() || it.id <= 0) return@filter false
+            val cat = catName.getOrPut("${it.type.key}:${it.categoryId}") { catalog.categoryOf(it)?.name }
+            m.isMarvel(it.title, it.yearInt, it.type == ContentType.SERIES, cat)
+        }.sortedWith(compareByDescending<VodItem> { it.yearInt }.thenByDescending { it.added })
     }
 
     /** Reprises (« Continuer à regarder ») limitées aux titres de cet onglet. */
@@ -404,6 +425,7 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
                 val id = b.special.substringAfter(':')
                 pool(HomeScope.KIDS).filter { studioOf(it)?.id == id }.sortedByDescending { it.yearInt }
             }
+            b.special == "marvel" -> marvelOf(b.scope)
             b.special == "kids:films" -> pool(HomeScope.KIDS).filter { it.type == ContentType.MOVIE && studioOf(it) == null && "animation" in it.genreIds }
             b.special == "kids:series" -> pool(HomeScope.KIDS).filter { it.type == ContentType.SERIES && "animation" in it.genreIds }
             b.special == "kids:famille" -> pool(HomeScope.KIDS).filter { studioOf(it) == null && "animation" !in it.genreIds }
