@@ -23,7 +23,7 @@ final class FennecsClubRotation {
   Next(long at,int discover,Entry select){this.at=at;this.discover=discover;this.select=select;}
  }
  static Next next(long now,long lastDiscovery,List<Entry> items){
-  if(now<=0||items.isEmpty()||items.size()>CAP)return new Next(0,0,null);
+  if(now<=0||items.isEmpty()||items.size()>FennecsAutomaticRoster.TEAMS)return new Next(0,0,null);
   long due=Long.MAX_VALUE;
   int query=0;
   List<Entry> future=new ArrayList<>();

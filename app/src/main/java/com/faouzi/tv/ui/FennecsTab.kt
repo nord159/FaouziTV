@@ -104,6 +104,12 @@ fun FennecsAlertOverlay() {
 
 @Composable
 fun FennecsTab(nav: Nav, mem: FocusMemory) {
+    var media by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (media) {
+        val mediaFocus = remember { FocusMemory() }
+        AlgeriaMediaScreen(nav, mediaFocus) { media = false }
+        return
+    }
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var busy by remember { mutableStateOf(false) }
@@ -140,12 +146,16 @@ fun FennecsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
+            TvButton("Découvrir l’Algérie · vidéos et documentaires", { media = true },
+                Modifier.remembered(mem, "fennecs-algerie"))
+        }
+        item {
             TvButton("Tester une notification Fire TV", {
                 com.faouzi.tv.data.FennecsDemoJob.open(ctx)
             }, Modifier.remembered(mem, "fennecs-notif-test"))
         }
         item {
-            TvButton("Suivre un club / match (API-Football)", {
+            TvButton("Suivre les Fennecs automatiquement", {
                 com.faouzi.tv.data.FennecsFixtureJob.open(ctx)
             }, Modifier.remembered(mem, "fennecs-notif-live"))
         }

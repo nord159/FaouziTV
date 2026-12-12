@@ -38,145 +38,40 @@ public final class FennecsFixtureJob extends JobService {
   if(Build.VERSION.SDK_INT>=33&&a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
    a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},ID);return;
   }
+  SharedPreferences st=prefs(a);
   LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
   TextView info=new TextView(a);
-  SharedPreferences current=prefs(a);
-  String indicator=current.getInt("match",0)>0?"Match suivi #"+current.getInt("match",0)+" · participation à confirmer."
-    :FennecsClubCache.clubs(current).length>0?"Recherche programmée · "+FennecsClubCache.clubs(current).length+" club(s)."
-    :"Aucun suivi API-Football activé.";
-  info.setText(indicator+"\nChoisis un club pour trouver ses prochains matchs, ou saisis l’identifiant et l’heure du match à suivre.");box.addView(info);
-  EditText key=field(a,box,"Clé API-Football (vide = garder la précédente)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-  EditText club=field(a,box,"IDs clubs (3 max, séparés par des espaces)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-  EditText fixture=field(a,box,"Identifiant du match (suivi manuel)",InputType.TYPE_CLASS_NUMBER);
-  EditText player=field(a,box,"Identifiants joueurs séparés par des espaces (6 max)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-  EditText kickoff=field(a,box,"Date/heure : AAAA-MM-JJ HH:MM",InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_NORMAL);
-  if(current.contains("clubs"))club.setText(current.getString("clubs",""));
-  else if(current.getInt("club",0)>0)club.setText(Integer.toString(current.getInt("club",0)));
-  player.setText(current.getString("players",""));
-  Button search=new Button(a);search.setText("Choisir un joueur par nom");box.addView(search);
-  search.setOnClickListener(v->lookupClub(a,key,club,player));
-  ScrollView form=new ScrollView(a);form.addView(box);
-  new AlertDialog.Builder(a).setTitle("Suivre des joueurs · configuration locale").setView(form)
-    .setNegativeButton("Retour",null).setNeutralButton("Désactiver / oublier",(d,i)->{
-     SharedPreferences st=prefs(a);
-     SharedPreferences.Editor change=st.edit().remove("key").remove("match").remove("club").remove("clubs").remove("players").remove("player").remove("kick").putLong("version",st.getLong("version",0)+1L);
-     FennecsClubCache.clear(st,change);
+  String indicator=FennecsAutoStore.enabled(st)?FennecsAutoStore.players(st).length+
+    " joueurs listés par la source · "+FennecsAutoStore.teams(st).length+
+    " équipes retrouvées.": "Suivi automatique désactivé.";
+  info.setText(indicator+"\nEffectif senior Algérie et clubs associés découverts progressivement. Couverture partielle ; aucun club ou match à saisir.");box.addView(info);
+  EditText key=field(a,box,"Clé API-Football (vide si déjà enregistrée)",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+  new AlertDialog.Builder(a).setTitle("Suivre les Fennecs automatiquement").setView(box)
+    .setNegativeButton("Retour",null).setNeutralButton("Désactiver et oublier",(d,i)->{
+     SharedPreferences.Editor change=resetSelection(st).remove("key").remove("autoAlgeria");
      if(change.commit()){
-      JobScheduler js=jobs(a);if(js!=null)js.cancel(ID);hide(a);hint(a,"Suivi désactivé et clé oubliée.");
+      JobScheduler js=jobs(a);if(js!=null)js.cancel(ID);hide(a);hint(a,"Suivi désactivé, clé oubliée.");
      }else hint(a,"Désactivation non enregistrée.");
-    }).setPositiveButton("Activer le suivi",(d,i)->{
-      String input=key.getText().toString().trim();key.setText("");
-      try {
-       SharedPreferences st=prefs(a);
-       String encrypted=input.isEmpty()?st.getString("key",""):FennecsUserKey.protect(input);
-       int f=fixture.length()==0?0:Integer.parseInt(fixture.getText().toString().trim());
-       String scheduledClubs=club.getText().toString().trim();
-       int[] selectedClubs=FennecsClubRotation.clubs(scheduledClubs);
-       boolean auto=selectedClubs.length>0;
-       String names=player.getText().toString().trim();FennecsClubDiscovery.players(names);
-       if(f<0||auto&&f>0)throw new IllegalArgumentException("Un seul mode");
-       SimpleDateFormat sdf=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.ROOT);sdf.setLenient(false);
-       String date=kickoff.getText().toString().trim();
-       if(!auto&&!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}"))throw new IllegalArgumentException();
-       long k=auto?0:sdf.parse(date).getTime(), now=System.currentTimeMillis();
-       if(encrypted.isEmpty()||!auto&&(f<=0||k<=now||k>now+FennecsClubDiscovery.AGE))throw new IllegalArgumentException();
-       SharedPreferences.Editor change=st.edit().putString("key",encrypted).putInt("match",f).remove("club").putString("clubs",scheduledClubs)
-          .putString("players",names).putLong("kick",k).remove("lastClosed").putLong("version",st.getLong("version",0)+1L)
-          .remove("seen").remove("completed").remove("live");
-       FennecsClubCache.clear(st,change);
+    }).setPositiveButton("Activer",(d,i)->{
+     String input=key.getText().toString().trim();key.setText("");
+     try{
+      String encrypted=input.isEmpty()?st.getString("key",""):FennecsUserKey.protect(input);
+      if(encrypted.isEmpty()){hint(a,"Enregistre ta clé API-Football pour commencer.");return;}
+      if(!input.isEmpty()||!FennecsAutoStore.enabled(st)){
+       SharedPreferences.Editor change=resetSelection(st).putString("key",encrypted).putBoolean("autoAlgeria",true);
        if(!input.isEmpty())change.remove("sourceWait");
        if(!change.commit())throw new IOException();
        hide(a);
-       hint(a,schedule(a)?(auto?"Recherche programmée. Une feuille de match publiée sera nécessaire au rappel.":"Match programmé, données à vérifier."):"Réglage enregistré, planification refusée par la télé.");
-      }catch(Exception invalid){hint(a,"Vérifie la clé, les identifiants et une heure future (sept jours maximum).");}
+      }
+      hint(a,schedule(a)?"Suivi programmé. La découverte peut prendre plusieurs jours.":"Configuration enregistrée ; planification non confirmée.");
+     }catch(Exception invalid){hint(a,"La clé n’a pas pu être enregistrée.");}
     }).show();
  }
- private static boolean lookupActive;
- private static final LinkedHashMap<Integer,List<FennecsRoster.Option>> rosterCache=new LinkedHashMap<>();
- private static final HashMap<Integer,Long> rosterTime=new HashMap<>();
- private interface Lookup<T>{T read(String token)throws Exception;}
- private interface Result<T>{void accept(T result);}
- private static <T> void lookup(Activity a,EditText password,Lookup<T> work,Result<T> done){
-  SharedPreferences st=prefs(a);
-  String offered=password.getText().toString().trim();
-  String saved=st.getString("key","");
-  if(offered.isEmpty()&&saved.isEmpty()){
-   hint(a,"Renseigne ta clé API-Football avant la consultation.");return;
-  }
-  if(!offered.isEmpty()&&!offered.matches("[A-Za-z0-9_-]{24,80}")){hint(a,"Format de clé non reconnu.");return;}
-  if(lookupActive){hint(a,"Une consultation est déjà en cours.");return;}
-  if(!reserve(st,System.currentTimeMillis(),true)){hint(a,"Limite de consultation atteinte. Réessaie plus tard.");return;}
-  lookupActive=true;
-  new Thread(()->{
-   T outcome=null;long hold=0;
-   try{outcome=work.read(offered.isEmpty()?FennecsUserKey.read(saved):offered);}
-   catch(RemoteLimit rejected){hold=rejected.delay;}
-   catch(Exception failure){/* no query or credential in error output */}
-   final long cooldown=hold;
-   final T result=outcome;
-   a.runOnUiThread(()->{
-    lookupActive=false;
-    if(cooldown>0)hold(st,cooldown);
-    if(a.isFinishing()||a.isDestroyed()||!password.isAttachedToWindow())return;
-    if(result==null)hint(a,"Source indisponible : vérifie la clé, la couverture ou le quota.");
-    else done.accept(result);
-   });
-  },"fennecs-roster").start();
- }
- private static void lookupClub(Activity a,EditText password,EditText clubs,EditText players){
-  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-  EditText q=field(a,box,"Nom du club (3 lettres minimum)",InputType.TYPE_CLASS_TEXT);
-  new AlertDialog.Builder(a).setTitle("Trouver un club").setView(box).setNegativeButton("Retour",null)
-   .setPositiveButton("Chercher avec API-Football",(d,i)->{
-    final String route;
-    try{route=FennecsRoster.teamSearch(q.getText().toString());}
-    catch(Exception bad){hint(a,"Entre au moins trois lettres du nom du club.");return;}
-    lookup(a,password,key->FennecsRoster.teams(request(route,key)),list->{
-     if(list.isEmpty()){hint(a,"Aucun club trouvé pour ce nom.");return;}
-     String[] rows=new String[list.size()];
-     for(int n=0;n<rows.length;n++)rows[n]=list.get(n).name+" · "+list.get(n).detail;
-     new AlertDialog.Builder(a).setTitle("Choisis le club exact").setItems(rows,(v,j)->lookupSquad(a,password,clubs,players,list.get(j)))
-      .setNegativeButton("Retour",null).show();
-    });
-   }).show();
- }
- private static void lookupSquad(Activity a,EditText password,EditText clubs,EditText players,FennecsRoster.Option club){
-  Long time=rosterTime.get(club.id);List<FennecsRoster.Option> cached=rosterCache.get(club.id);
-  long now=System.currentTimeMillis();
-  if(time!=null&&cached!=null&&now>=time&&now-time<=30*60_000L){pickPlayer(a,clubs,players,club,cached);return;}
-  lookup(a,password,key->FennecsRoster.squad(request(FennecsRoster.squad(club.id),key),club.id),list->{
-   if(rosterCache.size()>=3&&!rosterCache.containsKey(club.id)){
-    int oldest=rosterCache.keySet().iterator().next();rosterCache.remove(oldest);rosterTime.remove(oldest);
-   }
-   rosterTime.put(club.id,System.currentTimeMillis());rosterCache.put(club.id,list);
-   pickPlayer(a,clubs,players,club,list);
-  });
- }
- private static void pickPlayer(Activity a,EditText clubs,EditText players,FennecsRoster.Option club,List<FennecsRoster.Option> list){
-  if(list.isEmpty()){hint(a,"Effectif non disponible.");return;}
-  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-  EditText q=field(a,box,"Nom ou prénom du joueur (facultatif)",InputType.TYPE_CLASS_TEXT);
-  new AlertDialog.Builder(a).setTitle("Effectif API-Football · "+club.name).setView(box).setNegativeButton("Retour",null)
-   .setPositiveButton("Voir les joueurs",(d,i)->{
-    List<FennecsRoster.Option> matches=FennecsRoster.search(list,q.getText().toString());
-    if(matches.isEmpty()){hint(a,"Ce nom ne figure pas dans l’effectif reçu.");return;}
-    String[] rows=new String[matches.size()];
-    for(int n=0;n<rows.length;n++)rows[n]=matches.get(n).name+" · #"+matches.get(n).id;
-    new AlertDialog.Builder(a).setTitle("Choisis le joueur à suivre").setItems(rows,(v,j)->{
-     try{
-      String c=addSelection(clubs.getText().toString(),club.id), p=addSelection(players.getText().toString(),matches.get(j).id);
-      FennecsClubRotation.clubs(c);FennecsClubDiscovery.players(p);
-      clubs.setText(c);players.setText(p);
-      hint(a,matches.get(j).name+" ajouté. Valide ensuite « Activer le suivi ».");
-     }catch(IllegalArgumentException ex){hint(a,"Vérifie les champs : 3 clubs et 6 joueurs au maximum.");}
-    }).setNegativeButton("Retour",null).show();
-   }).show();
- }
- private static String addSelection(String original,int id){
-  String result=original.trim();
-  if(result.isEmpty())return Integer.toString(id);
-  for(int x:FennecsClubDiscovery.players(result))if(x==id)return result;
-  return result+" "+id;
+ private static SharedPreferences.Editor resetSelection(SharedPreferences st){
+  SharedPreferences.Editor change=st.edit().putLong("version",st.getLong("version",0)+1L);
+  for(String name:new String[]{"match","kick","players","player","club","clubs","seen","completed","live","lastClosed"})change.remove(name);
+  FennecsClubCache.clear(st,change);FennecsAutoStore.reset(change);
+  return change;
  }
  private static boolean reserve(SharedPreferences st,long now,boolean interactive){
   long day=now/86_400_000L, minute=now/60_000L;
@@ -204,6 +99,10 @@ public final class FennecsFixtureJob extends JobService {
    long due=FennecsClubCache.next(st,now,clubs).at;
    if(due>0)next=Math.max(due,st.getLong("last",0)+FennecsFixturePlan.CADENCE);
   }
+  if(fixture==0||next==0){
+   long auto=FennecsAutoStore.next(st,now);
+   if(auto>0&&(next==0||auto<next))next=Math.max(auto,st.getLong("last",0)+FennecsFixturePlan.CADENCE);
+  }
   if(next==0){js.cancel(ID);return false;}
   final long quota=quotaWait(st,now);
   if(quota>0){
@@ -218,7 +117,7 @@ public final class FennecsFixtureJob extends JobService {
   }catch(RuntimeException refused){return false;}
  }
  /** Called even during a transient switch to Direct. Changes survive process restart. */
- static boolean configured(Context c){return prefs(c).getInt("match",0)>0||FennecsClubCache.clubs(prefs(c)).length>0;}
+ static boolean configured(Context c){return FennecsAutoStore.enabled(prefs(c))||prefs(c).getInt("match",0)>0||FennecsClubCache.clubs(prefs(c)).length>0;}
  static void modeChanged(Context c,boolean muted){
   SharedPreferences st=prefs(c);if(!configured(c))return;
   st.edit().putLong("mute",st.getLong("mute",0)+1L).commit();
@@ -234,27 +133,35 @@ public final class FennecsFixtureJob extends JobService {
   int fixture=st.getInt("match",0);
   int[] clubs=FennecsClubCache.clubs(st);
   FennecsClubRotation.Next auto=fixture==0?FennecsClubCache.next(st,now,clubs):null;
-  boolean discovery=auto!=null&&auto.discover>0;
+  long bootstrapAt=fixture==0?FennecsAutoStore.next(st,now):0;
+  boolean buildRoster=bootstrapAt>0&&(auto==null||auto.at==0||bootstrapAt<auto.at);
+  FennecsAutomaticRoster.Step step=buildRoster&&bootstrapAt<=now?FennecsAutoStore.step(st,now):null;
+  boolean discovery=!buildRoster&&auto!=null&&auto.discover>0;
   int club=discovery?auto.discover:0;
   long kick=st.getLong("kick",0), mute=st.getLong("mute",0), last=st.getLong("last",0);
   if(version!=st.getLong("version",-1)||!st.contains("key"))return false;
-  if(fixture<=0&&auto!=null&&auto.select!=null){
+  if(fixture<=0&&!buildRoster&&auto!=null&&auto.select!=null){
    if(auto.at<=now&&st.edit().putInt("match",auto.select.fixture).putLong("kick",auto.select.kick)
     .remove("seen").remove("completed").remove("live").commit())new Handler(Looper.getMainLooper()).post(()->schedule(this));
    else if(auto.at>now)new Handler(Looper.getMainLooper()).post(()->schedule(this));
    return false;
   }
-  if(fixture<=0&&!discovery)return false;
+  if(buildRoster&&step==null){
+   new Handler(Looper.getMainLooper()).post(()->schedule(this));return false;
+  }
+  if(fixture<=0&&!discovery&&!buildRoster)return false;
   final int[] players;
   try {
    String ids=st.getString("players",Integer.toString(st.getInt("player",0)));
-   players=FennecsClubDiscovery.players(ids);
+   players=FennecsAutoStore.enabled(st)?FennecsAutoStore.players(st):FennecsClubDiscovery.players(ids);
+   if(fixture>0&&players.length==0)return false;
   }catch(IllegalArgumentException invalid){return false;}
-  long next=discovery?auto.at:FennecsFixturePlan.next(now,kick,last,true);
+  long next=buildRoster?bootstrapAt:discovery?auto.at:FennecsFixturePlan.next(now,kick,last,true);
   if(next==0&&discovery)return false;
   if(next==0||Math.max(next,last+FennecsFixturePlan.CADENCE)>now){new Handler(Looper.getMainLooper()).post(()->schedule(this));return false;}
   if(!reserve(st,now,false)){new Handler(Looper.getMainLooper()).post(()->schedule(this));return false;}
   SharedPreferences.Editor start=st.edit().putLong("last",now);
+  if(buildRoster)FennecsAutoStore.started(st,start,now);
   if(discovery)start.putLong("lastDiscovery",now).putLong(FennecsClubCache.key(club,"tried"),now);
   if(!start.commit())return false;
   Object token=new Object();active=token;
@@ -263,23 +170,28 @@ public final class FennecsFixtureJob extends JobService {
   new Thread(()->{
    FennecsFixturePlan.Match parsed=null;
    FennecsClubDiscovery.Candidate selected=null;long hold=0;
+   Object rosterAnswer=null;
    try{
     if(active==token){
      String key=FennecsUserKey.read(secured);
-     if(discovery)selected=FennecsClubDiscovery.upcoming(fetch(0,club,key),club,st.getInt("lastClosed",0),System.currentTimeMillis());
+     if(buildRoster)rosterAnswer=FennecsAutoStore.read(request(step.route,key),step,FennecsAutoStore.selection(st));
+     else if(discovery)selected=FennecsClubDiscovery.upcoming(fetch(0,club,key),club,st.getInt("lastClosed",0),System.currentTimeMillis());
      else parsed=FennecsApiFixture.decodeAll(fetch(fixture,0,key),fixture,players);
     }
    }catch(RemoteLimit limited){hold=limited.delay;}
    catch(Exception failure){/* No network error exposes URL or token. */}
    final long cooldown=hold;
    final FennecsFixturePlan.Match match=parsed;
+   final Object rosterResult=rosterAnswer;
    final FennecsClubDiscovery.Candidate candidate=selected;
    new Handler(Looper.getMainLooper()).post(()->{
     if(active!=token)return;
     active=null; jobFinished(p,false);
     if(version!=st.getLong("version",-1))return;
     if(cooldown>0)hold(st,cooldown);
-    if(discovery){
+    if(buildRoster){
+     FennecsAutoStore.apply(st,step,rosterResult,System.currentTimeMillis());
+    }else if(discovery){
      if(candidate!=null)st.edit().putInt(FennecsClubCache.key(club,"fixture"),candidate.id)
         .putLong(FennecsClubCache.key(club,"kick"),candidate.kick)
         .putLong(FennecsClubCache.key(club,"observed"),System.currentTimeMillis()).commit();
@@ -292,7 +204,10 @@ public final class FennecsFixtureJob extends JobService {
      else close(st,fixture); // A changed schedule is not announced before it is discovered again.
     }else{
      boolean muteNow=mutedAtStart||Fennecs.INSTANCE.spoilerMuted()||mute!=st.getLong("mute",0);
-     if(match!=null)publishFresh(st,match,muteNow,now);
+     if(match!=null){
+      match.automaticallyScheduled=FennecsAutoStore.enabled(st);
+      publishFresh(st,match,muteNow,now);
+     }
      if(match!=null&&(match.finished()||Arrays.asList("PST","CANC","SUSP","ABD","AWD","WO").contains(match.status)))close(st,fixture);
     }
     schedule(this);
@@ -304,7 +219,7 @@ public final class FennecsFixtureJob extends JobService {
   active=null;
   SharedPreferences st=prefs(this);
   return p.getJobId()==ID&&p.getExtras().getLong("version",0)==st.getLong("version",-1)&&
-       (FennecsClubCache.clubs(st).length>0||(st.getInt("match",0)>0&&FennecsFixturePlan.active(System.currentTimeMillis(),st.getLong("kick",0))));
+       (FennecsAutoStore.enabled(st)||FennecsClubCache.clubs(st).length>0||(st.getInt("match",0)>0&&FennecsFixturePlan.active(System.currentTimeMillis(),st.getLong("kick",0))));
  }
  private void publishFresh(SharedPreferences st,FennecsFixturePlan.Match f,boolean mute,long started){
   long now=System.currentTimeMillis(), old=st.getLong("completed",0), muteEpoch=st.getLong("mute",0);

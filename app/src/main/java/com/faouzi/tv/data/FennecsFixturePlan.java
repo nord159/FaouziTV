@@ -16,7 +16,7 @@ final class FennecsFixturePlan {
   return Math.max(Math.max(now,kickoff-PRE),last+CADENCE);
  }
  static final class Match {
-  long kickoff; String status="", name="", playerLabel="", rating=null; boolean named;
+  long kickoff; String status="", name="", playerLabel="", rating=null; boolean named,automaticallyScheduled;
   int minute=-1;
   final List<Event> events=new ArrayList<>();
   final Map<Integer,String> notes=new LinkedHashMap<>();
@@ -33,8 +33,11 @@ final class FennecsFixturePlan {
  static List<String> accept(long now,Match f, boolean mute, boolean baseline,
       boolean observedLive, Set<String> seen) {
   List<String> out=new ArrayList<>();
-  if (f.status.equals("NS")&&f.named&&now<f.kickoff&&now>=f.kickoff-PRE&&seen.add("r")&&!mute)
-   out.add("Coup d’envoi à venir · joueur annoncé sur la feuille de match");
+  if(f.status.equals("NS")&&now<f.kickoff&&now>=f.kickoff-PRE){
+   if(f.named&&seen.add("r")&&!mute)out.add("Coup d’envoi à venir · joueur annoncé sur la feuille de match");
+   if(f.automaticallyScheduled&&now>=f.kickoff-10*M&&!seen.contains("r")&&seen.add("team")&&!mute)
+    out.add("Match d’une équipe suivie · participation des joueurs non confirmée");
+  }
   for(Event e:f.events){
    int age=f.minute-e.minute;
    if(seen.add(e.id)&&!mute&&!baseline&&f.live()&&e.extra==0&&age>=0&&age<=2)out.add(e.description);

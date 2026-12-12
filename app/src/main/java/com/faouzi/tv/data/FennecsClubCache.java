@@ -6,6 +6,7 @@ import java.util.List;
 final class FennecsClubCache {
  private FennecsClubCache(){}
  static int[] clubs(SharedPreferences st){
+  if(FennecsAutoStore.enabled(st))return FennecsAutoStore.teams(st);
   try{return FennecsClubRotation.clubs(st.getString("clubs",st.getInt("club",0)>0?Integer.toString(st.getInt("club",0)):""));}
   catch(IllegalArgumentException ex){return new int[0];}
  }

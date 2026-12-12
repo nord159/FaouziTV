@@ -8,10 +8,11 @@ import org.json.JSONObject;
 final class FennecsApiFixture {
  private FennecsApiFixture(){}
  static FennecsFixturePlan.Match decodeAll(String raw,int fixture,int[] players)throws JSONException{
-  if(players.length<1||players.length>6)return null;
+  if(players.length<1||players.length>FennecsAutomaticRoster.PLAYERS)return null;
+  JSONObject envelope=new JSONObject(raw);
   FennecsFixturePlan.Match merged=null;
   for(int player:players){
-   FennecsFixturePlan.Match current=decode(raw,fixture,player);
+   FennecsFixturePlan.Match current=decode(envelope,fixture,player);
    if(current==null)return null;
    if(merged==null){
     merged=new FennecsFixturePlan.Match();merged.kickoff=current.kickoff;merged.status=current.status;
@@ -25,7 +26,10 @@ final class FennecsApiFixture {
   return merged;
  }
  static FennecsFixturePlan.Match decode(String raw,int fixture,int player)throws JSONException{
-  JSONObject envelope=new JSONObject(raw); Object err=envelope.opt("errors");
+  return decode(new JSONObject(raw),fixture,player);
+ }
+ private static FennecsFixturePlan.Match decode(JSONObject envelope,int fixture,int player)throws JSONException{
+  Object err=envelope.opt("errors");
   if(err instanceof JSONObject&&((JSONObject)err).length()>0||err instanceof JSONArray&&((JSONArray)err).length()>0)return null;
   JSONArray response=envelope.optJSONArray("response");
   if(response==null||response.length()!=1)return null;
