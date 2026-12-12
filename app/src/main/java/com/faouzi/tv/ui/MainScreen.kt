@@ -122,19 +122,27 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
     var shownTab by remember { mutableIntStateOf(s.tab) }
     LaunchedEffect(s.tab) { if (shownTab != s.tab) { delay(250); shownTab = s.tab } }
 
+    val parentTab = when (s.tab) {
+        Screen.TAB_MARVEL -> Screen.TAB_MOVIES
+        Screen.TAB_DRAGON, Screen.TAB_ONE_PIECE -> Screen.TAB_SERIES
+        else -> s.tab
+    }
+    val topTabs = listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_KIDS, Screen.TAB_MANGA,
+        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_GAMES, Screen.TAB_LIVE)
+
     // Retour : depuis le contenu on remonte aux onglets ; depuis les onglets on demande « Quitter ? »
     var tabBarFocused by remember { mutableStateOf(false) }
     var askQuit by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = !askQuit) {
         if (tabBarFocused) askQuit = true
-        else try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { askQuit = true }
+        else try { tabFrs[parentTab].requestFocus() } catch (_: Exception) { askQuit = true }
     }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         // Barre du haut « grandes icônes » : logo, onglets, vrais logos des applis, Recherche et Réglages,
         // répartis sur toute la largeur (défilement seulement si l'écran est trop étroit)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 2.dp)) {
-            val fits = maxWidth - 100.dp >= 54.dp * (tabs.size + shortcuts.size)
+            val fits = maxWidth - 100.dp >= 54.dp * (topTabs.size + 2 + shortcuts.size)
             Row(
                 Modifier.fillMaxWidth().then(if (fits) Modifier else Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())),
                 verticalAlignment = Alignment.CenterVertically,
@@ -148,13 +156,13 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                     // On n'entre dans les onglets que par ↑ (ou Retour) : au bout d'une rangée, → ou ← ne saute plus
                     // sur un onglet (ce qui changeait d'onglet sans le vouloir)
                     Modifier.then(if (fits) Modifier.weight(1f) else Modifier).focusProperties {
-                        enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[s.tab] }
+                        enter = { dir -> if (dir == FocusDirection.Left || dir == FocusDirection.Right) FocusRequester.Cancel else tabFrs[parentTab] }
                     }.focusGroup().onFocusChanged { tabBarFocused = it.hasFocus },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = if (fits) Arrangement.SpaceEvenly else Arrangement.spacedBy(4.dp),
                 ) {
                     val cell = Modifier.widthIn(min = 54.dp)
-                    @Composable fun tab(i: Int) = TabItem(tabs[i], tabIcons[i], s.tab == i, cell.focusRequester(tabFrs[i]).onFocusChanged {
+                    @Composable fun tab(i: Int) = TabItem(tabs[i], tabIcons[i], parentTab == i, cell.focusRequester(tabFrs[i]).onFocusChanged {
                         if (it.isFocused) {
                             // Le focus reste sur les onglets : le contenu ne le « vole » pas
                             if (s.tabFocus[i].key == null) s.tabFocus[i].key = "__tabbar"
@@ -162,8 +170,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         }
                     })
                     // Fennecs juste après Mangas
-                    for (i in listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_MARVEL, Screen.TAB_KIDS, Screen.TAB_MANGA, Screen.TAB_DRAGON, Screen.TAB_ONE_PIECE,
-                        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_GAMES, Screen.TAB_LIVE)) tab(i)
+                    for (i in topTabs) tab(i)
                     BarSeparator()
                     // Netflix, Disney+, YouTube (SmartTube) et Deezer : OK = ouvrir l'appli, sans changer d'onglet
                     shortcuts.forEachIndexed { j, sc ->
@@ -205,7 +212,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         (context as? android.app.Activity)?.finish()
     }, onCancel = {
         askQuit = false
-        try { tabFrs[s.tab].requestFocus() } catch (_: Exception) { }
+        try { tabFrs[parentTab].requestFocus() } catch (_: Exception) { }
     })
     }
 }

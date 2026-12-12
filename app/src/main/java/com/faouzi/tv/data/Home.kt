@@ -222,6 +222,24 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         val favs = types.flatMap { t -> store.favoriteKeys(t.key) }.mapNotNull { catalog.itemByKey(it) as? VodItem }
         if (favs.isNotEmpty()) rows += HomeRow("mylist", "Ma liste   ·   ≡ ou 🔴 pour retirer", favs, seeAll = Browse("Ma liste", scope, special = "mylist"))
 
+        // Collections dans leur rayon, sans mélanger films, séries et espace Enfants.
+        val marvelItems = marvelOf(scope)
+        if (marvelItems.isNotEmpty()) {
+            val label = when (scope) {
+                HomeScope.MOVIES -> "Films Marvel"
+                HomeScope.SERIES -> "Séries Marvel"
+                else -> "Marvel"
+            }
+            rows += HomeRow("marvel", label, marvelItems.take(40), seeAll = Browse(label, scope, special = "marvel"))
+        }
+        if (scope == HomeScope.SERIES) {
+            for ((id, label) in listOf("dragon-ball" to "Dragon Ball · L’histoire", "one-piece" to "One Piece")) {
+                val collection = Browse(label, scope, special = id)
+                val items = browse(collection, "recent")
+                if (items.isNotEmpty()) rows += HomeRow(id, label, items.take(40), seeAll = collection)
+            }
+        }
+
         // 3. Top 10 : tendances de la semaine (TMDB) présentes dans ton catalogue ;
         //    à défaut (pas configuré, trop peu de titres trouvés), calcul maison : récent + bien noté
         val charted = TopCharts.match(pool, movies = ContentType.MOVIE in types, series = ContentType.SERIES in types)
@@ -242,10 +260,6 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         // 4. Nouveautés
         val news = pool.take(30) // pool déjà trié du plus récent au plus ancien
         rows += HomeRow("new", "Nouveautés", news, seeAll = Browse("Nouveautés", scope, special = "new"))
-
-        // 4 bis. Marvel : tous les films et séries Marvel du catalogue (du plus récent au plus ancien)
-        val marvelItems = marvelOf(scope)
-        if (marvelItems.size >= 3) rows += HomeRow("marvel", "Marvel", marvelItems.take(40), seeAll = Browse("Marvel", scope, special = "marvel"))
 
         // 5. Pour toi
         if (store.hasTasteSignal()) {
