@@ -780,6 +780,21 @@ class Catalog(private val context: Context, private val store: UserStore) {
         return found.sortedBy { it.second.start }.distinctBy { SearchMatch.simplify(it.second.title) + it.second.start }.take(limit)
     }
 
+    /** Réservé à l’affichage, distinct des contrôles anti-spoil. */
+    suspend fun displayEpg(channel: LiveChannel): List<EpgEntry> {
+        val direct = epg(channel.id)
+        if (direct.isNotEmpty()) return direct
+        val sourceId = channel.epgId?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        val alternatives = variantsOf(channel).asSequence()
+            .filter { it.id != channel.id && it.epgId?.trim() == sourceId }
+            .distinctBy { it.id }.take(2)
+        for (alternate in alternatives) {
+            val guide = epg(alternate.id)
+            if (guide.isNotEmpty()) return guide
+        }
+        return emptyList()
+    }
+
     suspend fun epg(streamId: Int): List<EpgEntry> {
         val c = epgCache[streamId]
         val now = System.currentTimeMillis()

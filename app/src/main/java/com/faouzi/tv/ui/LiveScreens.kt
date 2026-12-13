@@ -300,7 +300,7 @@ private fun LivePreview(focused: androidx.compose.runtime.State<LiveChannel?>, w
         val ch = previewCh ?: return@LaunchedEffect
         epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
         delay(300)
-        epg = app.catalog.epg(ch.id)
+        epg = app.catalog.displayEpg(ch)
     }
         Column(modifier) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
@@ -437,7 +437,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     LaunchedEffect(target?.id) {
         val ch = target ?: return@LaunchedEffect
         epg = app.catalog.cachedEpg(ch.id) ?: emptyList()
-        epg = app.catalog.epg(ch.id)
+        epg = app.catalog.displayEpg(ch)
     }
 
     Box(
