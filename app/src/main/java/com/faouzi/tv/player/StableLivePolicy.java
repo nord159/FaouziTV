@@ -16,14 +16,15 @@ final class StableLivePolicy {
 
     private StableLivePolicy() {}
 
-    private static final List<String> AUTO = Collections.unmodifiableList(Arrays.asList("m3u8", "ts"));
+    private static final List<String> HLS_FIRST = Collections.unmodifiableList(Arrays.asList("m3u8", "ts"));
+    private static final List<String> TS_FIRST = Collections.unmodifiableList(Arrays.asList("ts", "m3u8"));
     private static final List<String> HLS = Collections.singletonList("m3u8");
     private static final List<String> TS = Collections.singletonList("ts");
 
-    static List<String> formats(String preference) {
+    static List<String> formats(String preference, boolean stableLive) {
         if ("hls".equals(preference)) return HLS;
         if ("ts".equals(preference)) return TS;
-        return AUTO;
+        return stableLive ? HLS_FIRST : TS_FIRST;
     }
 
     /**

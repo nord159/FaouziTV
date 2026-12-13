@@ -7,11 +7,16 @@ import static org.junit.Assert.*;
 import static com.faouzi.tv.player.StableLivePolicy.*;
 
 public class StableLivePolicyTest {
-    @Test public void autoStartsWithHlsAndExplicitModesNeverFallback() {
-        assertEquals(Arrays.asList("m3u8", "ts"), formats("auto"));
-        assertEquals(Collections.singletonList("ts"), formats("ts"));
-        assertEquals(Collections.singletonList("m3u8"), formats("hls"));
-        assertEquals(Arrays.asList("m3u8", "ts"), formats("auto"));
+    @Test public void autoPrefersFireTvTsAndKeepsHlsInReserve() {
+        assertEquals(Arrays.asList("ts", "m3u8"), formats("auto", false));
+        assertEquals(Arrays.asList("m3u8", "ts"), formats("auto", true));
+    }
+
+    @Test public void explicitModesNeverFallback() {
+        for (boolean stable : new boolean[] {false, true}) {
+            assertEquals(Collections.singletonList("ts"), formats("ts", stable));
+            assertEquals(Collections.singletonList("m3u8"), formats("hls", stable));
+        }
     }
 
     @Test public void initialCorrectionUsesRealClockAndExistingWindowOnly() {

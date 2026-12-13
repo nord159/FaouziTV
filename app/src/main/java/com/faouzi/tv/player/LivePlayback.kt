@@ -376,7 +376,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     /** Secours seulement : découper les images du TS nous-mêmes (flux sans séparateur AUD). */
     private var detectAccessUnits = false
 
-    private var activeFormats = StableLivePolicy.formats("auto")
+    private var activeFormats = StableLivePolicy.formats("auto", false)
     private fun formats(): List<String> = activeFormats
     private fun transportLabel(ext: String?): String =
         when (ext) { "m3u8" -> "HLS"; "ts" -> "TS"; else -> "inconnu" }
@@ -522,7 +522,7 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         detectAccessUnits = false
         stableLiveRequested = requested
         activeFormatPreference = preference
-        val configured = StableLivePolicy.formats(preference)
+        val configured = StableLivePolicy.formats(preference, requested)
         // Figer la liste pendant cet essai : la réponse du compte peut arriver pendant la lecture.
         activeFormats = catalog.api?.liveFormats(configured) ?: configured
         localStableRetries.clear()
@@ -541,7 +541,11 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
         com.faouzi.tv.data.Fennecs.setDirectWatching(true)
         if (inTimeshift) stopTimeshift()
         if (!keepFormatIndex) formatIndex = 0
-        if (streaming?.id != ch.id) { remembered = false; rebuffers.clear() }
+        if (streaming?.id != ch.id) {
+            remembered = false
+            rebuffers.clear()
+            detectAccessUnits = false
+        }
         wasReady = false
         streaming = ch
         val api = catalog.api ?: return

@@ -659,7 +659,11 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     var refreshing by remember { mutableStateOf<String?>(null) }
     val creds = app.store.credentials
-    val fmtLabel = when (app.store.streamFormat) { "ts" -> "TS uniquement"; "hls" -> "HLS uniquement"; else -> "Auto (HLS puis TS)" }
+    val fmtLabel = when (app.store.streamFormat) {
+        "ts" -> "TS uniquement"
+        "hls" -> "HLS uniquement"
+        else -> if (app.store.stableLive) "Auto (HLS puis TS)" else "Auto (TS puis HLS)"
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
