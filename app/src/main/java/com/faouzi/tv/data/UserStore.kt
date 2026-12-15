@@ -79,6 +79,11 @@ class UserStore(context: Context) {
         sp.edit().putString("order_$kind", keys.joinToString("\n")).apply(); changed()
     }
 
+    /** Direct : ouvrir tout seul la chaîne dans VLC / MX Player quand l'image reste bloquée malgré les relances. */
+    var autoExternalPlayer: Boolean
+        get() = sp.getBoolean("autoExternal", true)
+        set(v) { sp.edit().putBoolean("autoExternal", v).apply(); changed() }
+
     /** Format de l'image (films, séries et direct) : 0 = origine, 1 = zoom (sans bandes noires), 2 = étiré. */
     private var videoFormatState by mutableIntStateOf(sp.getInt("videoFormat", 0))
     var videoFormat: Int

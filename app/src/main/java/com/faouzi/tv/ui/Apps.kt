@@ -19,6 +19,27 @@ object Apps {
     val DEEZER = App("Deezer", listOf("deezer.android.tv", "deezer.android.app"), "deezer.android.tv", "deezer.android.tv")
     val DISNEY = App("Disney+", listOf("com.disney.disneyplus"), "com.disney.disneyplus", "com.disney.disneyplus")
 
+    // ---------- Lecteur de secours du Direct (VLC, MX Player, mpv) ----------
+    private val EXTERNAL_PLAYERS = listOf(
+        "org.videolan.vlc" to "VLC", "com.mxtech.videoplayer.pro" to "MX Player", "com.mxtech.videoplayer.ad" to "MX Player", "is.xyz.mpv" to "mpv",
+    )
+
+    /** Lecteur de secours installé (paquet, nom), ou null. */
+    fun externalPlayer(context: Context): Pair<String, String>? {
+        val pm = context.packageManager
+        return EXTERNAL_PLAYERS.firstOrNull { (pkg, _) ->
+            try { pm.getPackageInfo(pkg, 0); true } catch (_: Exception) { false }
+        }
+    }
+
+    /** Ouvre un flux dans le lecteur de secours. Retourne le nom du lecteur, ou null s'il n'y en a pas / s'il refuse. */
+    fun playExternally(context: Context, url: String, title: String): String? {
+        val (pkg, name) = externalPlayer(context) ?: return null
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*").setPackage(pkg)
+            .putExtra("title", title)
+        return if (launch(context, intent)) name else null
+    }
+
     /** Paquet de l'appli installé sur la TV (le premier de la liste qui se lance), ou null. */
     fun installed(context: Context, app: App): String? {
         val pm = context.packageManager

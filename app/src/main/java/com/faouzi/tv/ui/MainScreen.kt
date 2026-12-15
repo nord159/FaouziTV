@@ -657,6 +657,7 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
     }
     val remoteActivity = remoteContext as? MainActivity
     val app = FaouziApp.instance
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     @Suppress("UNUSED_VARIABLE") val rev = app.store.revision
     var refreshing by remember { mutableStateOf<String?>(null) }
@@ -732,6 +733,15 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
                     if (u != null) nav.update = u else nav.toast = "Tu as déjà la dernière version ✓"
                 }
             }
+        }
+        item {
+            val ext = remember { Apps.externalPlayer(context)?.second }
+            SettingRow(
+                "Lecteur de secours du Direct",
+                (if (app.store.autoExternalPlayer) "Activé" else "Désactivé") + " · " +
+                    (ext?.let { "$it installé" } ?: "installe VLC depuis l'Appstore Amazon"),
+                Modifier.remembered(mem, "extPlayer"),
+            ) { app.store.autoExternalPlayer = !app.store.autoExternalPlayer }
         }
         item {
             SettingRow("Format de l'image", com.faouzi.tv.util.VideoFormat.label(app.store.videoFormat), Modifier.remembered(mem, "videoFormat")) {

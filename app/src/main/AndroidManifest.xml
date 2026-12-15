@@ -30,6 +30,11 @@
         <package android:name="com.disney.disneyplus" />
         <package android:name="deezer.android.tv" />
         <package android:name="deezer.android.app" />
+        <!-- Lecteurs de secours du Direct -->
+        <package android:name="org.videolan.vlc" />
+        <package android:name="com.mxtech.videoplayer.ad" />
+        <package android:name="com.mxtech.videoplayer.pro" />
+        <package android:name="is.xyz.mpv" />
     </queries>
 
     <application

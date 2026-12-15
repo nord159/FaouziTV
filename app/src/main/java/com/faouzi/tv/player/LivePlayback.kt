@@ -129,7 +129,8 @@ class LivePlayback(private val context: Context, private val store: UserStore, p
     private val firstPicture = LiveFirstPicture()
     private var videoSampleReported = false
     private val firstPictureStatus = "Le son tourne, mais aucune nouvelle image vidéo n’arrive."
-    private val recoveryExhausted = "Lecture instable. Change de chaîne pour réessayer."
+    /** Plus aucune relance possible : l'écran plein écran peut alors ouvrir le lecteur de secours (VLC, MX Player). */
+    val recoveryExhausted = "Lecture instable. Change de chaîne pour réessayer."
     private val watchdog = object : Runnable {
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         override fun run() {

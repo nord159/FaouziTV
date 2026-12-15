@@ -120,6 +120,9 @@ fun VideoSurface(
     )
 }
 
+/** Chaînes déjà ouvertes automatiquement dans le lecteur de secours pendant cette session. */
+internal object ExternalFallback { val tried = java.util.Collections.synchronizedSet(HashSet<Int>()) }
+
 /** Groupes principaux du Direct (favoris, récentes, toutes, thèmes, enfants), dans l'ordre d'origine. */
 fun liveMainGroups(): List<Pair<String, String>> {
     val app = FaouziApp.instance
@@ -448,6 +451,20 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
             else live.stop()
         }
     }
+    // Lecteur de secours : l'image reste bloquée malgré toutes les relances → la chaîne s'ouvre dans VLC / MX Player
+    // (une seule fois par chaîne : au retour dans FaouziTV, pas de nouvelle ouverture en boucle)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(live.status) {
+        if (live.status != live.recoveryExhausted || !app.store.autoExternalPlayer) return@LaunchedEffect
+        val ch = live.streaming ?: live.current ?: return@LaunchedEffect
+        if (!ExternalFallback.tried.add(ch.id)) return@LaunchedEffect
+        delay(1500)
+        if (live.status != live.recoveryExhausted) return@LaunchedEffect
+        val url = app.catalog.api?.liveUrl(ch.id, "ts") ?: return@LaunchedEffect
+        val name = Apps.playExternally(context, url, ch.name)
+        nav.toast = if (name != null) "Image bloquée : ${ch.name} s'ouvre dans $name (Retour pour revenir)"
+        else "Image bloquée. Installe VLC (Appstore Amazon) pour un lecteur de secours automatique."
+    }
     var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
     LaunchedEffect(target?.id) {
         val ch = target ?: return@LaunchedEffect
@@ -586,6 +603,12 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                 ListRow(if (fav) "Retirer des favoris" else "★ Ajouter aux favoris", selected = false, modifier = Modifier.focusRequester(firstFr), onFocus = {}) {
                     val added = app.store.toggleFavorite(target.key)
                     nav.toast = if (added) "★ ${target.name} ajoutée aux favoris" else "${target.name} retirée des favoris"
+                    close()
+                }
+                val extName = remember { Apps.externalPlayer(context)?.second }
+                if (extName != null) ListRow("    Ouvrir dans $extName", selected = false, modifier = Modifier, onFocus = {}) {
+                    val ch = live.streaming ?: target
+                    app.catalog.api?.liveUrl(ch.id, "ts")?.let { Apps.playExternally(context, it, ch.name) }
                     close()
                 }
                 Text("Format de l'image", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
