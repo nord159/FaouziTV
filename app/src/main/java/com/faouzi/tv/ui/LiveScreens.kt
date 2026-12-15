@@ -185,6 +185,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
             } else {
                 // Ordre choisi dans Réglages › « Ordre des catégories »
                 addAll(com.faouzi.tv.util.OrderList.apply(liveMainGroups(), app.store.order("live")) { it.first })
+                add("guide" to "📅 Grille des programmes ›")
                 if (app.catalog.frenchLiveCategories().isNotEmpty()) add("prov" to "📂 Catégories du fournisseur ›")
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
             }
@@ -202,7 +203,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
     }
     if (!worldMode && inWorld) worldMode = true
     if (!worldMode && !provMode && inProv) provMode = true
-    val nav0 = setOf("world", "prov", "back")
+    val nav0 = setOf("world", "prov", "back", "guide")
     if (groups.none { it.first == group && it.first !in nav0 }) group = groups.firstOrNull { it.first !in nav0 }?.first ?: "all"
     // Liste des chaînes : la première tout de suite (retour sur la bonne chaîne), ensuite calculée hors du fil
     // principal et un court instant après l'arrêt sur un groupe : faire défiler les groupes reste fluide.
@@ -252,6 +253,7 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                                 if (first != null) { group = first.id; app.store.lastLiveGroup = first.id; mem.key = "g/${first.id}"; mem.restore = true }
                                 provMode = true
                             }
+                            "guide" -> nav.push(Screen.Guide(group))
                             "back" -> { worldMode = false; provMode = false; group = "all"; app.store.lastLiveGroup = "all"; mem.key = "g/all"; mem.restore = true }
                         }
                     },

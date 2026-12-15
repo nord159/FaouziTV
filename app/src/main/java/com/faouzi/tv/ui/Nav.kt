@@ -41,6 +41,8 @@ sealed class Screen {
     class Hidden(val type: ContentType) : Screen()
     /** Ordre des catégories : « live » (groupes du Direct) ou « genres » (rangées des films / séries). */
     class Reorder(val kind: String) : Screen()
+    /** Grille des programmes des chaînes d'un groupe du Direct. */
+    class Guide(val group: String) : Screen()
     /** Émission en replay (adresse /timeshift/ déjà construite). */
     class Replay(val channel: String, val title: String, val url: String, val durationMs: Long) : Screen()
     class SyncSetup : Screen()
