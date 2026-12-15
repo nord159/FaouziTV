@@ -278,7 +278,10 @@ class HomeBuilder(private val catalog: Catalog, private val store: UserStore) {
         }
 
         // 7. Genres (les plus récents d'abord), genres préférés en premier
-        val genres = genreRows.sortedByDescending { (g, _) -> if (prefGenres.contains(g)) 1 else 0 }
+        // Ordre choisi dans Réglages › « Ordre des catégories » ; sinon genres préférés en premier
+        val customOrder = store.order("genres")
+        val genres = if (customOrder.isNotEmpty()) com.faouzi.tv.util.OrderList.apply(genreRows, customOrder) { it.first }
+        else genreRows.sortedByDescending { (g, _) -> if (prefGenres.contains(g)) 1 else 0 }
         for ((g, label) in genres) {
             if (g == "fantastique") continue
             val items = pool.filter { matchesGenre(it, g) } // déjà du plus récent au plus ancien

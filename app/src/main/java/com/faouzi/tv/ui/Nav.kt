@@ -39,6 +39,8 @@ sealed class Screen {
     class Languages(val firstRun: Boolean) : Screen()
     class Genres(val firstRun: Boolean) : Screen()
     class Hidden(val type: ContentType) : Screen()
+    /** Ordre des catégories : « live » (groupes du Direct) ou « genres » (rangées des films / séries). */
+    class Reorder(val kind: String) : Screen()
     class SyncSetup : Screen()
     class TmdbSetup : Screen()
     class SubsSetup : Screen()

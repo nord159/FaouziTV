@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -318,6 +322,67 @@ fun SubsSetupScreen(s: Screen.SubsSetup, nav: Nav) {
                 color = C.dim, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 16.dp),
             )
             com.faouzi.tv.ui.PhoneQrPanel(form, "Scanne avec ton téléphone (même Wi-Fi).")
+        }
+    }
+}
+
+/** Réglages › Ordre des catégories : OK pour prendre une catégorie, ↑ ↓ pour la déplacer, OK pour la poser. */
+@Composable
+fun ReorderScreen(s: Screen.Reorder, nav: Nav) {
+    val app = FaouziApp.instance
+    val live = s.kind == "live"
+    val base = remember {
+        if (live) liveMainGroups() else com.faouzi.tv.data.HomeBuilder.genreRows.filter { it.first != "fantastique" }
+    }
+    var rows by remember { mutableStateOf(com.faouzi.tv.util.OrderList.apply(base, app.store.order(s.kind)) { it.first }) }
+    var picked by remember { mutableStateOf(-1) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Garder la catégorie déplacée visible
+    androidx.compose.runtime.LaunchedEffect(picked, rows) {
+        if (picked >= 0) {
+            val vis = listState.layoutInfo.visibleItemsInfo
+            if (vis.isNotEmpty() && (picked <= vis.first().index || picked >= vis.last().index)) listState.animateScrollToItem((picked - 3).coerceAtLeast(0))
+        }
+    }
+    fun save() = app.store.setOrder(s.kind, rows.map { it.first })
+    androidx.activity.compose.BackHandler(enabled = picked >= 0) { picked = -1 }
+    SetupFrame(
+        if (live) "Ordre des catégories du Direct" else "Ordre des genres (films et séries)",
+        "OK sur une catégorie pour la prendre, ↑ ↓ pour la déplacer, puis OK pour la poser.",
+        buttons = {
+            TvButton("Terminé", { save(); nav.pop() }, Modifier.remembered(s.focus, "ok", initial = true), primary = true)
+            TvButton("Ordre d'origine", {
+                app.store.setOrder(s.kind, emptyList()); rows = base; picked = -1
+                nav.toast = "Ordre d'origine remis"
+            })
+        },
+    ) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth(0.6f),
+        ) {
+            items(rows.size, key = { rows[it].first }) { i ->
+                val (_, label) = rows[i]
+                val isPicked = picked == i
+                CheckRow(
+                    "${i + 1}.  $label" + if (isPicked) "   ↕ déplace avec ↑ ↓" else "",
+                    isPicked,
+                    { picked = if (isPicked) -1 else i; if (isPicked) save() },
+                    Modifier.onPreviewKeyEvent { e ->
+                        if (picked != i || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val delta = when (e.nativeKeyEvent.keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_UP -> -1
+                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 1
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        // L'élément garde le focus en changeant de place (clé stable dans la liste)
+                        val (moved, to) = com.faouzi.tv.util.OrderList.move(rows, i, delta)
+                        rows = moved; picked = to
+                        true
+                    },
+                )
+            }
         }
     }
 }

@@ -73,6 +73,12 @@ class UserStore(context: Context) {
         get() = sp.getString("profileName", "Faouzi")!!
         set(v) { sp.edit().putString("profileName", v).apply(); changed() }
 
+    /** Ordre choisi pour une liste (« live » = groupes du Direct, « genres » = rangées de genres des films / séries). Vide = ordre d'origine. */
+    fun order(kind: String): List<String> = sp.getString("order_$kind", "")!!.split('\n').filter { it.isNotEmpty() }
+    fun setOrder(kind: String, keys: List<String>) {
+        sp.edit().putString("order_$kind", keys.joinToString("\n")).apply(); changed()
+    }
+
     /** Format de l'image (films, séries et direct) : 0 = origine, 1 = zoom (sans bandes noires), 2 = étiré. */
     private var videoFormatState by mutableIntStateOf(sp.getInt("videoFormat", 0))
     var videoFormat: Int

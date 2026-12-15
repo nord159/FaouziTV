@@ -120,6 +120,25 @@ fun VideoSurface(
     )
 }
 
+/** Groupes principaux du Direct (favoris, récentes, toutes, thèmes, enfants), dans l'ordre d'origine. */
+fun liveMainGroups(): List<Pair<String, String>> {
+    val app = FaouziApp.instance
+    return buildList {
+        if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
+        if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
+        add("all" to "Toutes les chaînes")
+        // Groupe Enfants juste sous Sport (à la fin des thèmes s'il n'y a pas de Sport)
+        val kids = app.catalog.kidsLiveCategories().isNotEmpty()
+        val themes = app.catalog.liveThemes()
+        val hasSport = themes.any { it.id == "t:sport" }
+        themes.forEach {
+            add(it.id to it.label)
+            if (kids && it.id == "t:sport") add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
+        }
+        if (kids && !hasSport) add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
+    }
+}
+
 /** Arrête le direct quand l'app passe en arrière-plan, le relance au retour. */
 @Composable
 fun LiveLifecycle() {
@@ -164,18 +183,8 @@ fun LiveTab(nav: Nav, mem: FocusMemory) {
                 add("back" to "‹ Chaînes françaises")
                 app.catalog.frenchLiveCategories().forEach { add(it.id to it.cleanName) }
             } else {
-                if (app.store.favoriteKeys("live").isNotEmpty()) add("fav" to "★ Favoris")
-                if (app.store.recentChannels.isNotEmpty()) add("recent" to "🕘 Récentes")
-                add("all" to "Toutes les chaînes")
-                // Groupe Enfants juste sous Sport (à la fin des thèmes s'il n'y a pas de Sport)
-                val kids = app.catalog.kidsLiveCategories().isNotEmpty()
-                val themes = app.catalog.liveThemes()
-                val hasSport = themes.any { it.id == "t:sport" }
-                themes.forEach {
-                    add(it.id to it.label)
-                    if (kids && it.id == "t:sport") add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
-                }
-                if (kids && !hasSport) add(com.faouzi.tv.data.Catalog.KIDS_GROUP to "🧸 Enfants")
+                // Ordre choisi dans Réglages › « Ordre des catégories »
+                addAll(com.faouzi.tv.util.OrderList.apply(liveMainGroups(), app.store.order("live")) { it.first })
                 if (app.catalog.frenchLiveCategories().isNotEmpty()) add("prov" to "📂 Catégories du fournisseur ›")
                 if (app.catalog.otherLiveCategories().isNotEmpty()) add("world" to "🌍 Autres pays ›")
             }

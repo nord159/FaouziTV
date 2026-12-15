@@ -707,6 +707,8 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
         }
         item { SettingRow("Langues de l'accueil", app.store.languages.joinToString(", ") { it.ifEmpty { "sans langue" } }, Modifier.remembered(mem, "langs")) { nav.push(Screen.Languages(false)) } }
         item { SettingRow("Genres préférés", "${app.store.genres.size} genre(s) choisi(s)", Modifier.remembered(mem, "genres")) { nav.push(Screen.Genres(false)) } }
+        item { SettingRow("Ordre des catégories du Direct", "Favoris, Sport, Info… dans l'ordre que tu veux", Modifier.remembered(mem, "ordl")) { nav.push(Screen.Reorder("live")) } }
+        item { SettingRow("Ordre des genres (films et séries)", "Action, Comédies, Policiers… dans l'ordre que tu veux", Modifier.remembered(mem, "ordg")) { nav.push(Screen.Reorder("genres")) } }
         item { SettingRow("Masquer des catégories TV", "", Modifier.remembered(mem, "hl")) { nav.push(Screen.Hidden(ContentType.LIVE)) } }
         item { SettingRow("Masquer des catégories films", "", Modifier.remembered(mem, "hm")) { nav.push(Screen.Hidden(ContentType.MOVIE)) } }
         item { SettingRow("Masquer des catégories séries", "", Modifier.remembered(mem, "hs")) { nav.push(Screen.Hidden(ContentType.SERIES)) } }
