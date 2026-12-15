@@ -730,6 +730,11 @@ fun SettingsTab(nav: Nav, mem: FocusMemory) {
             }
         }
         item {
+            SettingRow("Format de l'image", com.faouzi.tv.util.VideoFormat.label(app.store.videoFormat), Modifier.remembered(mem, "videoFormat")) {
+                app.store.videoFormat = com.faouzi.tv.util.VideoFormat.next(app.store.videoFormat)
+            }
+        }
+        item {
             val sub = when (app.store.subtitleScale) { 0.8f -> "Petit"; 1.3f -> "Grand"; else -> "Moyen" }
             SettingRow("Taille des sous-titres", sub, Modifier.remembered(mem, "subs")) {
                 app.store.subtitleScale = when (app.store.subtitleScale) { 0.8f -> 1f; 1f -> 1.3f; else -> 0.8f }

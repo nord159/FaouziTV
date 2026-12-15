@@ -73,6 +73,12 @@ class UserStore(context: Context) {
         get() = sp.getString("profileName", "Faouzi")!!
         set(v) { sp.edit().putString("profileName", v).apply(); changed() }
 
+    /** Format de l'image (films, séries et direct) : 0 = origine, 1 = zoom (sans bandes noires), 2 = étiré. */
+    private var videoFormatState by mutableIntStateOf(sp.getInt("videoFormat", 0))
+    var videoFormat: Int
+        get() = videoFormatState
+        set(v) { val f = com.faouzi.tv.util.VideoFormat.clamp(v); sp.edit().putInt("videoFormat", f).apply(); videoFormatState = f }
+
     /** Taille des sous-titres : 0.8 (petit), 1.0 (moyen), 1.3 (grand). */
     var subtitleScale: Float
         get() = sp.getFloat("subScale", 1f)

@@ -624,6 +624,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         player.setPlaybackSpeed(speed)
                     })
                     if (nextEp != null) TvButton("Épisode suivant ›", { playNext() })
+                    TvButton("Image : ${com.faouzi.tv.util.VideoFormat.label(app.store.videoFormat).substringBefore(" (")}", {
+                        app.store.videoFormat = com.faouzi.tv.util.VideoFormat.next(app.store.videoFormat)
+                        showControls()
+                    })
                     var night by remember { mutableStateOf(app.store.nightMode) }
                     TvButton(if (night) "Mode nuit ✓" else "Mode nuit", {
                         night = !night; app.store.nightMode = night

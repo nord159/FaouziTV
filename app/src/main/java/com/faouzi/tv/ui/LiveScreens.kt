@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 fun VideoSurface(
     player: Player, modifier: Modifier = Modifier, subtitleScale: Float = 1f,
     onSurfaceReady: (() -> Unit)? = null, keepOldImageOnReset: Boolean = true,
+    resizeMode: Int = com.faouzi.tv.util.VideoFormat.resizeMode(FaouziApp.instance.store.videoFormat),
 ) {
     AndroidView(
         factory = { ctx ->
@@ -92,7 +93,7 @@ fun VideoSurface(
                 } ?: onSurfaceReady?.invoke()
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                this.resizeMode = resizeMode
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 setKeepContentOnPlayerReset(keepOldImageOnReset)
                 isFocusable = false
@@ -110,7 +111,10 @@ fun VideoSurface(
                 }
             }
         },
-        update = { if (it.player !== player) it.player = player },
+        update = {
+            if (it.player !== player) it.player = player
+            if (it.resizeMode != resizeMode) it.resizeMode = resizeMode
+        },
         onRelease = { it.player = null },
         modifier = modifier.background(Color.Black),
     )
@@ -312,7 +316,7 @@ private fun LivePreview(focused: androidx.compose.runtime.State<LiveChannel?>, w
                 Text("${(if (worldMode) ch.num else app.catalog.tntOf(ch) ?: ch.num).let { if (it > 0) "$it  " else "" }}${ch.name}", color = C.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             EpgList(epg, Modifier.weight(1f))
-            Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste, ≡ qualité", color = C.dim, fontSize = 11.sp)
+            Text("OK : plein écran   OK long ou ≡ : favori   En plein écran : ↑↓ zapper, ← chaîne précédente, → liste, ≡ options", color = C.dim, fontSize = 11.sp)
         }
 }
 
@@ -376,7 +380,7 @@ private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: Str
     }
 }
 
-/** Plein écran TV : zapping ↑/↓, OK = infos, Menu = favori (ou options : favori + qualité si la chaîne existe en plusieurs versions). */
+/** Plein écran TV : zapping ↑/↓, OK = infos, Menu = options (favori, format de l'image, qualité si la chaîne existe en plusieurs versions). */
 @Composable
 fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
     val app = FaouziApp.instance
@@ -496,13 +500,8 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     // → : liste des chaînes par-dessus la vidéo
                     AKeyEvent.KEYCODE_DPAD_RIGHT -> { listOpen = true; infoVisible = false; true }
                     AKeyEvent.KEYCODE_MENU, AKeyEvent.KEYCODE_BOOKMARK, KEY_TCL_MENU, AKeyEvent.KEYCODE_PROG_RED -> {
-                        target?.let {
-                            if (app.catalog.variantsOf(it).size > 1) { optsOpen = true; infoVisible = false }
-                            else {
-                                val added = app.store.toggleFavorite(it.key)
-                                nav.toast = if (added) "★ ${it.name} ajoutée aux favoris" else "${it.name} retirée des favoris"
-                            }
-                        }
+                        // Options : favori, qualité (si plusieurs versions) et format de l'image
+                        if (target != null) { optsOpen = true; infoVisible = false }
                         true
                     }
                     else -> false
@@ -578,8 +577,16 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                     nav.toast = if (added) "★ ${target.name} ajoutée aux favoris" else "${target.name} retirée des favoris"
                     close()
                 }
-                Text("Qualité", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
-                variants.forEachIndexed { i, v ->
+                Text("Format de l'image", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
+                com.faouzi.tv.util.VideoFormat.ALL.forEach { f ->
+                    val on = app.store.videoFormat == f
+                    ListRow((if (on) "▶ " else "    ") + com.faouzi.tv.util.VideoFormat.label(f), selected = on, modifier = Modifier, onFocus = {}) {
+                        app.store.videoFormat = f
+                        nav.toast = "Image : ${com.faouzi.tv.util.VideoFormat.label(f)}"
+                    }
+                }
+                if (variants.size > 1) Text("Qualité", color = C.dim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp))
+                if (variants.size > 1) variants.forEachIndexed { i, v ->
                     val label = com.faouzi.tv.util.ChannelSort.qualityLabel(v.name) + if (i == 0) " (conseillée)" else ""
                     ListRow((if (v.id == playingId) "▶ " else "    ") + label, selected = v.id == playingId, modifier = Modifier, onFocus = {}) {
                         app.catalog.variantKey(v)?.let { app.store.setLiveVariant(it, v.id) }
@@ -589,7 +596,7 @@ fun LiveFullScreen(s: Screen.LiveFull, nav: Nav) {
                         close()
                     }
                 }
-                Text("Si un flux coupe, FaouziTV passe tout seul sur une autre version.", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+                if (variants.size > 1) Text("Si un flux coupe, FaouziTV passe tout seul sur une autre version.", color = C.dim, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
             }
             LaunchedEffect(Unit) { delay(80); try { firstFr.requestFocus() } catch (_: Exception) { } }
         }
