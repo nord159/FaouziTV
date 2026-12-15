@@ -19,6 +19,8 @@ data class LiveChannel(
     val icon: String?,
     val categoryId: String,
     val epgId: String?,
+    /** Jours de replay gardés par le fournisseur (tv_archive), 0 = pas de replay. */
+    val archiveDays: Int = 0,
 ) {
     val key: String get() = "live:$id"
 }
@@ -107,6 +109,10 @@ data class MovieInfo(
     val frTitle: String = "",
 )
 
-data class EpgEntry(val title: String, val description: String, val start: Long, val end: Long)
+data class EpgEntry(
+    val title: String, val description: String, val start: Long, val end: Long,
+    /** Heure de début telle que donnée par le fournisseur (« 2026-12-15 20:00:00 », heure du serveur) : sert au replay. */
+    val startRaw: String = "",
+)
 
 data class Credentials(val server: String, val user: String, val pass: String)

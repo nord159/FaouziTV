@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
@@ -103,12 +104,12 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MainScreen(s: Screen.Main, nav: Nav) {
-    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs", "Docs", "Dragon Ball", "Jeux", "Marvel", "One Piece")
+    val tabs = listOf("Accueil", "Séries", "Films", "Enfants", "Mangas", "Ma liste", "Direct", "Recherche", "Réglages", "Fennecs", "Docs", "Dragon Ball", "Jeux", "Marvel", "One Piece", "Replay")
     // Raccourcis vers les applis de la TV, dans la barre du haut (OK = ouvrir l'appli, sans changer d'onglet)
     val tabIcons = listOf(
         Icons.Outlined.Home, Icons.Outlined.Tv, Icons.Outlined.Movie, Icons.Outlined.SentimentSatisfied, Icons.Outlined.AutoAwesome,
         Icons.Outlined.FavoriteBorder, Icons.Outlined.LiveTv, Icons.Outlined.Search, Icons.Outlined.Settings, Icons.Outlined.SportsSoccer, Icons.Outlined.Public, Icons.Outlined.AutoAwesome,
-        Icons.Outlined.AutoAwesome, Icons.Outlined.Movie, Icons.Outlined.Tv,
+        Icons.Outlined.AutoAwesome, Icons.Outlined.Movie, Icons.Outlined.Tv, Icons.Outlined.History,
     )
     val shortcuts = listOf(
         Shortcut(Apps.NETFLIX, "N", Color(0xFFE50914)), Shortcut(Apps.DISNEY, "D+", Color(0xFF113CCF)),
@@ -128,7 +129,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
         else -> s.tab
     }
     val topTabs = listOf(Screen.TAB_HOME, Screen.TAB_SERIES, Screen.TAB_MOVIES, Screen.TAB_KIDS, Screen.TAB_MANGA,
-        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_GAMES, Screen.TAB_LIVE)
+        Screen.TAB_FENNECS, Screen.TAB_DOCS, Screen.TAB_MYLIST, Screen.TAB_GAMES, Screen.TAB_LIVE, Screen.TAB_REPLAY)
 
     // Retour : depuis le contenu on remonte aux onglets ; depuis les onglets on demande « Quitter ? »
     var tabBarFocused by remember { mutableStateOf(false) }
@@ -201,6 +202,7 @@ fun MainScreen(s: Screen.Main, nav: Nav) {
                         Screen.TAB_GAMES -> GamesTab(nav, mem)
                         Screen.TAB_MARVEL -> BrowseGrid(Browse("Marvel · Films", HomeScope.MOVIES, special = "marvel"), nav, mem, showTitle = true)
                         Screen.TAB_ONE_PIECE -> BrowseGrid(Browse("One Piece · Séries", HomeScope.SERIES, special = "one-piece"), nav, mem, showTitle = true)
+                        Screen.TAB_REPLAY -> ReplayTab(nav, mem)
                         else -> SettingsTab(nav, mem)
                     }
                 }

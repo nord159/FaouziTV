@@ -780,6 +780,54 @@ class Catalog(private val context: Context, private val store: UserStore) {
         return found.sortedBy { it.second.start }.distinctBy { SearchMatch.simplify(it.second.title) + it.second.start }.take(limit)
     }
 
+    // ---------- Replay (chaînes dont le fournisseur garde les émissions passées) ----------
+
+    /** Chaînes françaises avec replay, une ligne par chaîne (la version qui a le replay), dans l'ordre du Direct. */
+    fun replayChannels(): List<LiveChannel> {
+        val hidden = store.hiddenCategories
+        val withArchive = channels.filter { it.archiveDays > 0 && "live:${it.categoryId}" !in hidden }
+        if (withArchive.isEmpty()) return emptyList()
+        ensureSort()
+        val fr = frenchLiveCategories().map { it.id }.toSet()
+        val byKey = LinkedHashMap<String, LiveChannel>()
+        val order = frenchChannelsSorted().withIndex().associate { (variantKeyOf[it.value.id] ?: "id:${it.value.id}") to it.index }
+        for (ch in withArchive) {
+            if (ch.categoryId !in fr) continue
+            val k = variantKeyOf[ch.id] ?: "id:${ch.id}"
+            val prev = byKey[k]
+            if (prev == null || ch.archiveDays > prev.archiveDays) byKey[k] = ch
+        }
+        return byKey.entries.sortedBy { order[it.key] ?: Int.MAX_VALUE }.map { it.value }
+    }
+
+    /** Genres du replay (TNT, Info, Sport, Cinéma…) qui ont au moins une chaîne avec replay. */
+    fun replayGroups(list: List<LiveChannel>): List<Pair<String, List<LiveChannel>>> {
+        val out = ArrayList<Pair<String, List<LiveChannel>>>()
+        val tnt = list.filter { tntOf(it) != null }
+        if (tnt.isNotEmpty()) out += ChannelSort.Theme.TNT.label to tnt
+        for (t in ChannelSort.Theme.entries) {
+            if (t == ChannelSort.Theme.TNT) continue
+            val chs = list.filter { themeOf(it) == t }
+            if (chs.isNotEmpty()) out += t.label to chs
+        }
+        return out
+    }
+
+    private val archiveCache = java.util.concurrent.ConcurrentHashMap<Int, Pair<Long, List<EpgEntry>>>()
+
+    /** Émissions en replay d'une chaîne (gardées 10 minutes en mémoire). */
+    suspend fun archive(ch: LiveChannel): List<EpgEntry> {
+        val now = System.currentTimeMillis()
+        archiveCache[ch.id]?.let { if (now - it.first < 10 * 60_000) return it.second }
+        return withContext(Dispatchers.IO) {
+            val list = try { api?.archiveEpg(ch.id) ?: emptyList() } catch (e: Exception) { emptyList() }
+            val minStart = now - ch.archiveDays * 24L * 3600_000L
+            list.filter { it.start >= minStart }.also { archiveCache[ch.id] = now to it }
+        }
+    }
+
+    fun replayUrl(ch: LiveChannel, e: EpgEntry): String? = api?.replayUrl(ch.id, e)
+
     /** Réservé à l’affichage, distinct des contrôles anti-spoil. */
     suspend fun displayEpg(channel: LiveChannel): List<EpgEntry> {
         val direct = epg(channel.id)

@@ -198,6 +198,29 @@ class XtreamApi(val creds: Credentials) {
         return out.sortedBy { it.start }
     }
 
+    /**
+     * Replay : émissions déjà passées que le fournisseur a gardées (get_simple_data_table), de la plus récente à la plus ancienne.
+     */
+    fun archiveEpg(streamId: Int): List<EpgEntry> {
+        val o = JSONObject(get("$base&action=get_simple_data_table&stream_id=$streamId"))
+        val arr = o.optJSONArray("epg_listings") ?: return emptyList()
+        val now = System.currentTimeMillis()
+        val out = ArrayList<EpgEntry>()
+        for (i in 0 until arr.length()) {
+            val e = arr.optJSONObject(i) ?: continue
+            val start = e.str("start_timestamp").toLongOrNull() ?: continue
+            val end = e.str("stop_timestamp").toLongOrNull() ?: continue
+            if (end * 1000 > now) continue
+            // has_archive absent : on suppose que c'est gardé (le fournisseur l'annonce sur la chaîne)
+            if (e.has("has_archive") && e.str("has_archive").trim() != "1") continue
+            out += EpgEntry(b64(e.str("title")), b64(e.str("description")), start * 1000, end * 1000, e.str("start"))
+        }
+        return out.sortedByDescending { it.start }.distinctBy { it.start }
+    }
+
+    fun replayUrl(streamId: Int, e: EpgEntry) =
+        com.faouzi.tv.util.ReplayUrl.build(creds.server, creds.user, creds.pass, streamId, e.startRaw, e.start, e.end)
+
     private fun b64(s: String): String = try {
         String(Base64.decode(s, Base64.DEFAULT), Charsets.UTF_8)
     } catch (e: Exception) { s }
@@ -248,6 +271,7 @@ class XtreamApi(val creds: Credentials) {
                 icon = m["stream_icon"]?.takeIf { it.startsWith("http") },
                 categoryId = m["category_id"] ?: "",
                 epgId = m["epg_channel_id"],
+                archiveDays = if (m["tv_archive"]?.trim() == "1") (m["tv_archive_duration"]?.trim()?.toIntOrNull() ?: 7).coerceIn(1, 30) else 0,
             )
         }
         return out

@@ -41,6 +41,8 @@ sealed class Screen {
     class Hidden(val type: ContentType) : Screen()
     /** Ordre des catégories : « live » (groupes du Direct) ou « genres » (rangées des films / séries). */
     class Reorder(val kind: String) : Screen()
+    /** Émission en replay (adresse /timeshift/ déjà construite). */
+    class Replay(val channel: String, val title: String, val url: String, val durationMs: Long) : Screen()
     class SyncSetup : Screen()
     class TmdbSetup : Screen()
     class SubsSetup : Screen()
@@ -65,7 +67,8 @@ sealed class Screen {
         const val TAB_GAMES = 12
         const val TAB_MARVEL = 13
         const val TAB_ONE_PIECE = 14
-        const val TAB_COUNT = 15
+        const val TAB_REPLAY = 15
+        const val TAB_COUNT = 16
     }
 }
 

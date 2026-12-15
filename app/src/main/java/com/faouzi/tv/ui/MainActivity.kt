@@ -252,6 +252,7 @@ fun ScreenContent(s: Screen, nav: Nav) {
         is Screen.Genres -> GenresScreen(s, nav)
         is Screen.Hidden -> HiddenScreen(s, nav)
         is Screen.Reorder -> ReorderScreen(s, nav)
+        is Screen.Replay -> ReplayPlayerScreen(s, nav)
         is Screen.SyncSetup -> SyncSetupScreen(s, nav)
         is Screen.TmdbSetup -> TmdbSetupScreen(s, nav)
         is Screen.SubsSetup -> SubsSetupScreen(s, nav)

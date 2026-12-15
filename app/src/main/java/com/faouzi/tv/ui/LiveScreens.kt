@@ -349,7 +349,7 @@ private fun EpgList(epg: List<EpgEntry>, modifier: Modifier) {
 }
 
 @Composable
-private fun ListRow(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+internal fun ListRow(text: String, selected: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocus() }
@@ -364,7 +364,7 @@ private fun ListRow(text: String, selected: Boolean, modifier: Modifier, onFocus
 }
 
 @Composable
-private fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: String?, modifier: Modifier, num: Int = ch.num, onFocus: () -> Unit, onClick: () -> Unit) {
+internal fun ChannelRow(ch: LiveChannel, playing: Boolean, fav: Boolean, now: String?, modifier: Modifier, num: Int = ch.num, onFocus: () -> Unit, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocus() }

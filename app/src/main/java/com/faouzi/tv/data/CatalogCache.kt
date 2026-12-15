@@ -12,6 +12,8 @@ import java.io.File
  */
 object CatalogCache {
     private const val VERSION = 3
+    /** Chaînes : version 4 = avec les jours de replay. */
+    private const val LIVE_VERSION = 4
 
     /** Le cache binaire est valable s'il est plus récent que le JSON d'origine. */
     fun isFresh(bin: File, json: File) = bin.exists() && (!json.exists() || bin.lastModified() >= json.lastModified())
@@ -56,9 +58,10 @@ object CatalogCache {
     fun writeLive(file: File, items: List<LiveChannel>) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         DataOutputStream(BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { o ->
-            o.writeInt(VERSION); o.writeInt(items.size)
+            o.writeInt(LIVE_VERSION); o.writeInt(items.size)
             for (it in items) {
                 o.writeInt(it.id); o.writeInt(it.num); o.str(it.name); o.str(it.icon); o.str(it.categoryId); o.str(it.epgId)
+                o.writeInt(it.archiveDays)
             }
         }
         tmp.renameTo(file)
@@ -66,11 +69,11 @@ object CatalogCache {
 
     fun readLive(file: File): List<LiveChannel>? = try {
         DataInputStream(BufferedInputStream(file.inputStream(), 1 shl 16)).use { i ->
-            if (i.readInt() != VERSION) return null
+            if (i.readInt() != LIVE_VERSION) return null
             val n = i.readInt()
             val out = ArrayList<LiveChannel>(n)
             repeat(n) {
-                out += LiveChannel(i.readInt(), i.readInt(), i.readUTF(), i.readUTF().ifEmpty { null }, i.readUTF(), i.readUTF().ifEmpty { null })
+                out += LiveChannel(i.readInt(), i.readInt(), i.readUTF(), i.readUTF().ifEmpty { null }, i.readUTF(), i.readUTF().ifEmpty { null }, i.readInt())
             }
             out
         }
